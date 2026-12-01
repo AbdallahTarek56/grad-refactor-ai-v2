@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "name": "coworking",
+  "description": "Members, plans with included room hours, desk and room bookings, invoices and door passes for a coworking space.",
+  "author": "test4-author-1",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "wrong-comparison",
+      "file": "coworking/bookings.py",
+      "lines": [81, 81],
+      "anchor": "b.start <= end and start <= b.end",
+      "symbol": "BookingCalendar._clashes",
+      "description": "The docstring says bookings are half-open intervals and back-to-back bookings do not clash, but the inclusive comparisons treat a booking that starts when another ends as a clash.",
+      "fix_hint": "Use strict comparisons: b.start < end and start < b.end.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B1_back_to_back_bookings_are_allowed"]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "wrong-variable",
+      "file": "coworking/invoices.py",
+      "lines": [51, 51],
+      "anchor": "vat = (subtotal * VAT_RATE)",
+      "symbol": "Invoice.totals",
+      "description": "VAT is computed on the undiscounted subtotal although the docstring says it is charged on the discounted amount, so discounted invoices overcharge VAT.",
+      "fix_hint": "Compute VAT on subtotal - discount.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B2_vat_is_charged_on_the_discounted_amount"]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "state-not-reset",
+      "file": "coworking/plans.py",
+      "lines": [95, 97],
+      "anchor": "self._extra.clear()",
+      "symbol": "HourCredits._roll_over",
+      "description": "When a new month starts only the extra-hours counter is cleared; the used hours carry over, so members never get their monthly room hours back.",
+      "fix_hint": "Clear self._used as well when the month changes.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B3_room_hours_renew_each_month"]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "predictable-token",
+      "file": "coworking/access.py",
+      "lines": [43, 43],
+      "anchor": "random.choice(CODE_ALPHABET)",
+      "symbol": "PassOffice.issue",
+      "description": "Door pass codes come from the random module, a seedable, predictable generator, so codes that open the door can be guessed.",
+      "fix_hint": "Generate the code with the secrets module (secrets.choice or secrets.token_*).",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_S1_pass_codes_do_not_follow_the_random_seed"]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "layer-violation",
+      "file": "coworking/members.py",
+      "lines": [8, 8],
+      "anchor": "from coworking.invoices import InvoiceBook, InvoiceLine",
+      "modules": ["coworking.members", "coworking.invoices"],
+      "description": "The member directory, a base data module, depends on billing: it issues the first invoice in join and checks overdue invoices, mixing membership records with invoicing.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "magic-numbers",
+      "file": "coworking/bookings.py",
+      "lines": [66, 66],
+      "anchor": "time(7, 0) or end.time() > time(22, 0)",
+      "symbol": "BookingCalendar.book",
+      "other_locations": [
+        {"file": "coworking/access.py", "lines": [71, 71]},
+        {"file": "coworking/reports.py", "lines": [19, 19]}
+      ],
+      "description": "The opening hours 07:00 and 22:00 are written out as literals in three modules; changing them means finding every copy.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q2",
+      "category": "quality",
+      "kind": "dead-code",
+      "file": "coworking/invoices.py",
+      "lines": [55, 58],
+      "anchor": "def _split_vat(gross: Decimal) -> tuple[Decimal, Decimal]:",
+      "symbol": "_split_vat",
+      "description": "_split_vat is never called anywhere in the package.",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "coworking/invoices.py",
+      "lines": [127, 130],
+      "anchor": "except Exception:",
+      "why_it_is_fine": "The broad except logs, removes the partial file and re-raises, so no error is swallowed."
+    },
+    {
+      "id": "D2",
+      "file": "coworking/bookings.py",
+      "lines": [39, 39],
+      "anchor": "return -(-booking.minutes // 60)",
+      "why_it_is_fine": "Negated floor division is the integer ceiling, which is exactly 'a started hour is charged as a full hour'."
+    }
+  ]
+}

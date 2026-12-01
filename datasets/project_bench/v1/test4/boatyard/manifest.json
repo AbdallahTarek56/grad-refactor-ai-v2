@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "name": "boatyard",
+  "description": "Winter storage berths, travel-lift haul-out bookings, repair jobs with parts and labour, and owner invoices for a small boatyard.",
+  "author": "test4-author-4",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "wrong-variable",
+      "file": "boatyard/storage.py",
+      "lines": [18, 18],
+      "anchor": "boat.beam_m <= berth.length_m",
+      "symbol": "berth_fits",
+      "description": "The boat's beam is compared with the berth's length instead of its width, so a boat wider than the berth is stored in it whenever the berth is long enough.",
+      "fix_hint": "Compare boat.beam_m with berth.width_m.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B1_wide_boat_does_not_fit_a_long_narrow_berth"]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "mutable-default",
+      "file": "boatyard/repairs.py",
+      "lines": [44, 49],
+      "anchor": "parts: list[PartLine] = []",
+      "symbol": "open_job",
+      "description": "Every job opened without parts gets the same default list object, so a part added to one job appears on all the others.",
+      "fix_hint": "Default to None and give each job its own new list.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B2_jobs_opened_without_parts_do_not_share_their_parts"]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "wrong-rounding",
+      "file": "boatyard/repairs.py",
+      "lines": [85, 86],
+      "anchor": "rounding=ROUND_HALF_UP",
+      "symbol": "billable_hours",
+      "description": "Labour should be charged in started quarter hours, but the quarters are rounded to the nearest one, so 1 h 05 min is charged as 1 h instead of 1.25 h.",
+      "fix_hint": "Round the number of quarters up (ROUND_CEILING).",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B3_labour_is_charged_in_started_quarter_hours"]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "path-traversal",
+      "file": "boatyard/documents.py",
+      "lines": [45, 45],
+      "anchor": "(self._boat_dir(boat_id) / name).read_bytes()",
+      "symbol": "DocumentStore.read",
+      "description": "The document name is joined to the boat folder unchecked, so a name like ../../owners.csv reads any file the process can reach. save() strips the path but read() does not.",
+      "fix_hint": "Resolve the path and refuse (ValueError) any name that does not stay directly inside the boat's folder.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_S1_read_refuses_names_outside_the_boat_folder"]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "import-cycle",
+      "file": "boatyard/storage.py",
+      "lines": [8, 8],
+      "anchor": "from boatyard import haulout",
+      "modules": ["boatyard.storage", "boatyard.haulout"],
+      "other_locations": [{"file": "boatyard/haulout.py", "lines": [8, 8]}],
+      "description": "storage imports haulout to release launched boats, and haulout imports storage for the launch plan; the two modules depend on each other.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "deep-nesting",
+      "file": "boatyard/haulout.py",
+      "lines": [88, 118],
+      "anchor": "if yard.berth_of(boat.boat_id) is not None:",
+      "symbol": "plan_spring_launch",
+      "description": "The launch planner nests a for, a while and three ifs five levels deep with else branches that only raise; guard clauses would flatten it.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q2",
+      "category": "quality",
+      "kind": "magic-number",
+      "file": "boatyard/invoicing.py",
+      "lines": [90, 90],
+      "anchor": "Decimal(\"68.00\")",
+      "symbol": "job_lines",
+      "other_locations": [{"file": "boatyard/repairs.py", "lines": [96, 96]}],
+      "description": "The hourly labour rate is a bare literal written in two modules; a change to the rate in one place leaves estimates and invoices disagreeing.",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "boatyard/storage.py",
+      "lines": [81, 84],
+      "anchor": "for berth_id in list(self._assignments):",
+      "why_it_is_fine": "It loops over a list copy of the keys, so deleting assignments inside the loop is safe."
+    },
+    {
+      "id": "D2",
+      "file": "boatyard/documents.py",
+      "lines": [14, 14],
+      "anchor": "hashlib.md5(data, usedforsecurity=False)",
+      "why_it_is_fine": "MD5 is only a content fingerprint for spotting duplicate uploads, explicitly marked not for security."
+    }
+  ]
+}

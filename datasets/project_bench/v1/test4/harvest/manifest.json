@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "name": "harvest",
+  "description": "Harvest loads, grading, a SQLite price list and market orders for a mixed farm.",
+  "author": "test4-author-2",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "swapped-operands",
+      "file": "harvest/weights.py",
+      "lines": [37, 37],
+      "anchor": "return round(net * (100 - standard) / (100 - moisture_pct), 2)",
+      "symbol": "moisture_adjusted_kg",
+      "description": "The moisture correction has numerator and denominator swapped, so grain wetter than the standard is credited with more weight and drier grain with less, the opposite of what the docstring says (dry matter kept, re-expressed at standard moisture).",
+      "fix_hint": "Use net * (100 - moisture_pct) / (100 - standard).",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B1_wet_grain_is_paid_on_less_weight",
+        "test_B1_dry_grain_is_paid_on_more_weight",
+        "test_B1_saleable_weight_of_a_wet_barley_load"
+      ]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "wrong-variable",
+      "file": "harvest/orders.py",
+      "lines": [61, 61],
+      "anchor": "lot.remaining_kg -= needed",
+      "symbol": "allocate",
+      "description": "Each lot is drawn down by everything the line still needs instead of by what was taken from it, so a lot that only partly covers the line goes negative and stock disappears.",
+      "fix_hint": "Subtract take from lot.remaining_kg.",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B2_partly_used_lot_is_emptied_not_overdrawn",
+        "test_B2_stock_is_conserved_over_an_order"
+      ]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "wrong-rounding",
+      "file": "harvest/pricing.py",
+      "lines": [73, 73],
+      "anchor": "return (price_per_kg * kg).quantize(CENT)",
+      "symbol": "line_total",
+      "description": "quantize without a rounding mode uses the context default (round half to even), so a line of exactly half a cent is rounded down to the even cent, while the docstring and README promise halves rounded up.",
+      "fix_hint": "Pass rounding=ROUND_HALF_UP, as apply_discount does.",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B3_line_total_rounds_halves_up",
+        "test_B3_invoice_rounds_lines_halves_up"
+      ]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "sql-injection",
+      "file": "harvest/pricing.py",
+      "lines": [53, 55],
+      "anchor": "WHERE crop = '{crop}' ORDER BY grade",
+      "symbol": "PriceList.prices_for_crop",
+      "description": "The crop name from the price board search is formatted into the SQL text, so a crafted name changes the query (and a crop name containing a quote breaks it).",
+      "fix_hint": "Use a ? placeholder and pass (crop,) as the parameters.",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_S1_crop_search_is_not_injectable",
+        "test_S1_crop_names_with_quotes_are_found"
+      ]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "duplicated-logic",
+      "file": "harvest/orders.py",
+      "lines": [33, 39],
+      "anchor": "def _lot_qualifies(lot: Lot, minimum: str) -> bool:",
+      "symbol": "_lot_qualifies",
+      "modules": ["harvest.orders", "harvest.grading"],
+      "other_locations": [{"file": "harvest/grading.py", "lines": [47, 49]}],
+      "description": "orders re-implements the grading rule (defect limit and minimum unit weight per class) from grading's tables instead of using the lot's grade with grading.meets, so the class rule lives in two modules and can drift.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "duplicated-code",
+      "file": "harvest/reports.py",
+      "lines": [23, 31],
+      "anchor": "def crop_summary(entries: Iterable[HarvestEntry]) -> dict[str, dict[str, float]]:",
+      "symbol": "crop_summary",
+      "other_locations": [{"file": "harvest/reports.py", "lines": [12, 20]}],
+      "description": "crop_summary is a copy of field_summary that differs only in the grouping key; one helper taking the key would do.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q2",
+      "category": "quality",
+      "kind": "magic-number",
+      "file": "harvest/weights.py",
+      "lines": [22, 22],
+      "anchor": "entry.crates * 1.8",
+      "symbol": "net_kg",
+      "other_locations": [
+        {"file": "harvest/weights.py", "lines": [17, 17]},
+        {"file": "harvest/orders.py", "lines": [105, 105]}
+      ],
+      "description": "The empty crate weight 1.8 kg is a bare literal repeated in three functions over two modules instead of one named constant (net_kg could also reuse tare_kg).",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "harvest/pricing.py",
+      "lines": [62, 67],
+      "anchor": "placeholders = \", \".join(\"?\" for _ in crops)",
+      "why_it_is_fine": "Only a list of ? placeholders is formatted into the SQL; the crop names are passed as parameters."
+    },
+    {
+      "id": "D2",
+      "file": "harvest/grading.py",
+      "lines": [59, 60],
+      "anchor": "rng = random.Random(seed)",
+      "why_it_is_fine": "A seeded non-cryptographic generator is right for a reproducible inspection sample; nothing secret is generated."
+    }
+  ]
+}

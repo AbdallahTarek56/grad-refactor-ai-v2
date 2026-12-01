@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "name": "festival",
+  "description": "Screening schedule, reserved tickets for juries, press and guests, and award voting for a film festival.",
+  "author": "test4-author-2",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "missing-case",
+      "file": "festival/schedule.py",
+      "lines": [42, 43],
+      "anchor": "if other.start <= screening.start < busy_until:",
+      "symbol": "Schedule.add",
+      "description": "The clash check only catches a new screening that starts while an existing one holds the venue. A new screening that starts earlier and runs (with its changeover) into a screening already booked later in the day is accepted, although the docstring says clashes are refused whichever screening comes first.",
+      "fix_hint": "Treat both screenings as intervals ending at end plus changeover and refuse when they intersect: new.start < other_busy_until and other.start < new_busy_until.",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B1_screening_running_into_a_later_one_is_refused",
+        "test_B1_screening_covering_a_later_one_is_refused"
+      ]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "mutable-default",
+      "file": "festival/tickets.py",
+      "lines": [120, 120],
+      "anchor": "waitlisted: list[str] = [],",
+      "symbol": "book_jury",
+      "description": "The waitlisted parameter defaults to one shared list that the function appends to and returns, so entries from one call leak into every later call that relies on the default.",
+      "fix_hint": "Default to None and create a new list inside the function.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B2_book_jury_starts_a_fresh_list_each_call"]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "wrong-rounding",
+      "file": "festival/voting.py",
+      "lines": [65, 65],
+      "anchor": "return len(self.ballots) >= len(self.award.jury) * 2 // 3",
+      "symbol": "Tally.has_quorum",
+      "description": "Two thirds of the jury is computed with floor division, which rounds the requirement down: three ballots out of a jury of five pass as a quorum although 3 < 10/3.",
+      "fix_hint": "Compare without division: 3 * len(self.ballots) >= 2 * len(self.award.jury).",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B3_quorum_is_two_thirds_rounded_up",
+        "test_B3_winner_refused_without_quorum"
+      ]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "missing-permission-check",
+      "file": "festival/voting.py",
+      "lines": [48, 49],
+      "anchor": "if juror.role != \"jury\":",
+      "symbol": "Tally.submit",
+      "description": "submit only checks that the voter is a juror of some jury, not that they belong to this award's jury, so a juror from another award can cast or overwrite ballots here.",
+      "fix_hint": "Refuse the ballot when juror.guest_id is not in self.award.jury.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_S1_juror_of_another_award_cannot_vote"]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "import-cycle",
+      "file": "festival/schedule.py",
+      "lines": [8, 8],
+      "anchor": "from festival import tickets",
+      "modules": ["festival.schedule", "festival.tickets"],
+      "other_locations": [{"file": "festival/tickets.py", "lines": [8, 8]}],
+      "description": "schedule imports tickets to print public seats in day_listing while tickets imports schedule for the TicketOffice programme; the two modules depend on each other and only load because both use module imports.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "deep-nesting",
+      "file": "festival/reports.py",
+      "lines": [16, 34],
+      "anchor": "def press_availability(",
+      "symbol": "press_availability",
+      "description": "Five levels of nested loops and ifs where the filters could be combined or turned into early continues.",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "festival/tickets.py",
+      "lines": [105, 109],
+      "anchor": "for entry in list(waiting):",
+      "why_it_is_fine": "The loop walks a copy of the waiting list, so removing served entries from the real list does not skip anyone."
+    },
+    {
+      "id": "D2",
+      "file": "festival/storage.py",
+      "lines": [73, 75],
+      "anchor": "except Exception:",
+      "why_it_is_fine": "The broad except logs the failure with the file name and re-raises it unchanged, as the docstring promises; nothing is swallowed."
+    }
+  ]
+}

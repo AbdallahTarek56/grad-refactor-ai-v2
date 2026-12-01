@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "name": "laundromat",
+  "description": "Back office for a self-service laundromat chain: machines, cycle prices, prepaid cards with loyalty points, maintenance logs and daily takings.",
+  "author": "test4-author-3",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "off-by-one",
+      "file": "laundromat/cards.py",
+      "lines": [43, 43],
+      "anchor": "if amount > threshold:",
+      "symbol": "top_up_bonus",
+      "description": "The docstring and the tier comment say a top-up of at least the threshold (20.00 or more, 50.00 or more) earns the bonus, but the strict comparison gives nothing for exactly 20.00 and only 5 % for exactly 50.00.",
+      "fix_hint": "Compare with >= so a top-up equal to a threshold earns that tier's bonus.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B1_top_up_of_exactly_the_threshold_earns_the_bonus"]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "wrong-rounding",
+      "file": "laundromat/pricing.py",
+      "lines": [62, 62],
+      "anchor": "blocks = max(1, minutes // DRYER_BLOCK_MINUTES)",
+      "symbol": "dryer_price",
+      "description": "Dryers are paid per started 10-minute block (the docstring says 11 minutes is two blocks), but floor division only counts completed blocks, so 11 minutes is charged as one block and 25 minutes as two.",
+      "fix_hint": "Round the number of blocks up (ceiling division) instead of down.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B2_dryer_charges_every_started_block"]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "mutable-default",
+      "file": "laundromat/maintenance.py",
+      "lines": [96, 105],
+      "anchor": "skip: list[str] = []",
+      "symbol": "machines_due_for_service",
+      "description": "The skip list defaults to a shared list and running machines are appended to it, so a machine that was running once is skipped on every later call made without an explicit list, although the docstring says it shows up again once idle (and a caller's own list is changed too).",
+      "fix_hint": "Default skip to None and collect the excluded ids in a new local set instead of appending to the argument.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B3_running_machine_is_due_on_a_later_call"]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "path-traversal",
+      "file": "laundromat/maintenance.py",
+      "lines": [76, 78],
+      "anchor": "target = folder / filename",
+      "symbol": "MaintenanceLog.attach_photo",
+      "description": "The photo file name sent by the technician's app is joined to the machine folder unchecked, so a name like ../../x.jpg writes outside the machine's folder and the attachments directory.",
+      "fix_hint": "Resolve the target and refuse it unless its parent is the machine folder (or accept only a bare file name).",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_S1_photo_name_cannot_leave_the_machine_folder"]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "import-cycle",
+      "file": "laundromat/machines.py",
+      "lines": [8, 8],
+      "anchor": "from laundromat import maintenance",
+      "modules": ["laundromat.machines", "laundromat.maintenance"],
+      "other_locations": [{"file": "laundromat/maintenance.py", "lines": [9, 9]}],
+      "description": "The machine model imports the maintenance log to write fault entries while the maintenance module imports machines for the machine type and states, so the two modules depend on each other.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "duplicated-logic",
+      "file": "laundromat/takings.py",
+      "lines": [131, 149],
+      "anchor": "def store_report(sales: list[Sale]) -> list[str]:",
+      "symbol": "store_report",
+      "other_locations": [{"file": "laundromat/takings.py", "lines": [152, 170]}],
+      "description": "store_report and machine_kind_report are the same grouping, totalling and line formatting code copied, differing only in the key used to group the sales.",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "laundromat/machines.py",
+      "lines": [99, 101],
+      "anchor": "for machine_id, machine in list(self._machines.items()):",
+      "why_it_is_fine": "It iterates over a list copy of the items, so popping machines from the dict inside the loop is safe."
+    },
+    {
+      "id": "D2",
+      "file": "laundromat/takings.py",
+      "lines": [98, 100],
+      "anchor": "except Exception:",
+      "why_it_is_fine": "The broad except only logs the refused payment and re-raises it, so no error is swallowed and the machine is not started."
+    }
+  ]
+}
