@@ -506,3 +506,34 @@ def test_project_files_cannot_run_code_through_the_static_tools(tmp_path):
     assert not marker.exists()
     assert not [w for w in warnings if "could not run" in w or "failed" in w]
     assert any(f.source == "static:mypy:operator" for f in findings)
+
+
+def test_the_project_map_names_purposes_and_definitions_but_not_test_names(tmp_path):
+    prices = textwrap.dedent(
+        '''
+        """Price rules for the shop.
+
+        More detail.
+        """
+
+
+        class Discount:
+            def apply(self, price):
+                return price
+
+
+        def total(items):
+            return sum(items)
+        '''
+    ).lstrip("\n")
+    files = {
+        "shop/__init__.py": "",
+        "shop/prices.py": prices,
+        "tests/test_prices.py": '"""Tests."""\n\n\ndef test_total():\n    assert True\n',
+    }
+    index = build_index(extract_project(make_zip(files), tmp_path / "ws"))
+    text = project_map(index)
+    assert "  purpose: Price rules for the shop." in text
+    assert "  classes: Discount" in text
+    assert "  functions: Discount.apply, total" in text
+    assert "  functions: test_total" not in text

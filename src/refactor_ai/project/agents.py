@@ -141,7 +141,12 @@ def architecture_messages(project_map: str, known: list[str]) -> list[ChatMessag
     user = (
         "Assess the architecture of this Python project from its module map: dependencies "
         "between modules, cycles, modules with too many responsibilities, layering, coupling "
-        "and missing separation of concerns.\n"
+        "and missing separation of concerns. Use each module's purpose, classes and functions "
+        "to decide its role. Look in particular for: a lower layer (data, models, storage, "
+        "domain rules) importing a higher one (reports, formatting, user interface, command "
+        "line, web); the same business rule implemented in more than one module; one module "
+        "doing several unrelated jobs; modules coupled through shared global state. Name the "
+        "modules and functions involved; do not report a problem you cannot tie to them.\n"
         f"{_known(known)}\n\n{project_map}\n\n"
         'Return JSON: {"summary": "<two or three sentences>", "issues": [{"title": "<short>", '
         '"modules": ["<module name from the map>"], "problem": "<one sentence>", '

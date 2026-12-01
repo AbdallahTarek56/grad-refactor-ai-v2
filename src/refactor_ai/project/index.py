@@ -65,6 +65,8 @@ class ModuleInfo:
     imports: set[str] = field(default_factory=set)
     external_imports: set[str] = field(default_factory=set)
     parse_error: str | None = None
+    # The first line of the module docstring: what the module says it is for.
+    purpose: str | None = None
 
 
 @dataclass
@@ -387,6 +389,9 @@ def build_index(workspace: Workspace) -> ProjectIndex:
         else:
             trees[name] = tree
             info.classes = [node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]
+            docstring = ast.get_docstring(tree)
+            if docstring and docstring.strip():
+                info.purpose = docstring.strip().splitlines()[0][:160]
             info.functions = _collect_functions(tree, file, name, info.is_test)
         modules[name] = info
         for alias in extra:
@@ -479,8 +484,15 @@ def related_api(index: ProjectIndex, workspace: Workspace, module: str, limit: i
     return "\n\n".join(parts)[:limit]
 
 
+MAP_NAMES = 15  # classes and functions listed per module in the project map
+
+
 def project_map(index: ProjectIndex, max_modules: int = 60) -> str:
-    """A compact text description of the project for the architecture agent."""
+    """A compact text description of the project for the architecture agent.
+
+    Besides sizes and imports it names what each module says it is for and what it
+    defines, so responsibilities and layers can be judged from the map.
+    """
     summary = index.summary()
     lines = [
         f"Project: {summary['python_files']} Python files, {summary['code_lines']} code lines, "
@@ -496,6 +508,14 @@ def project_map(index: ProjectIndex, max_modules: int = 60) -> str:
             f"{len(module.classes)} classes, in {index.fan_in[module.name]}, "
             f"out {index.fan_out[module.name]}"
         )
+        if module.purpose:
+            lines.append(f"  purpose: {module.purpose}")
+        if module.classes:
+            lines.append(f"  classes: {', '.join(module.classes[:MAP_NAMES])}")
+        defined = [f.qualname for f in module.functions if not f.name.startswith("__")]
+        if defined and not module.is_test:  # test names would only fill the map
+            more = f" and {len(defined) - MAP_NAMES} more" if len(defined) > MAP_NAMES else ""
+            lines.append(f"  functions: {', '.join(defined[:MAP_NAMES])}{more}")
         if module.imports:
             lines.append(f"  imports: {', '.join(sorted(module.imports))}")
     if len(index.modules) > max_modules:
