@@ -151,6 +151,10 @@ def generate_eval(model, tokenizer, records: list[dict], batch: int = 8) -> dict
     return {"summary": summary, "results": results}
 
 
+def write_report(out: Path, report: dict) -> None:
+    (out / "train-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
 def write_results(path: Path, results: list[dict]) -> None:
     path.write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8"
@@ -177,6 +181,7 @@ def main() -> int:
         help="also run the generation check on the untrained model first",
     )
     parser.add_argument("--external", type=Path, nargs="*", default=[])
+    parser.add_argument("--max-steps", type=int, default=-1, help="stop early (smoke tests)")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     torch.manual_seed(args.seed)
@@ -208,8 +213,10 @@ def main() -> int:
     report["records"]["external"] = len(external)
     print(json.dumps(report["records"]), flush=True)
 
-    fp16 = not torch.cuda.is_bf16_supported()
-    dtype = torch.float16 if fp16 else torch.bfloat16
+    cuda = torch.cuda.is_available()  # without CUDA only for a CPU smoke test
+    fp16 = cuda and not torch.cuda.is_bf16_supported()
+    bf16 = cuda and not fp16
+    dtype = torch.float16 if fp16 else torch.bfloat16 if bf16 else torch.float32
     quantization = None
     if args.load_in_4bit:
         quantization = BitsAndBytesConfig(
@@ -222,7 +229,7 @@ def main() -> int:
         args.model_dir,
         dtype=dtype,
         quantization_config=quantization,
-        device_map={"": 0},
+        device_map={"": 0 if cuda else "cpu"},
         attn_implementation="sdpa",
     )
     rng = random.Random(args.seed)
@@ -236,6 +243,7 @@ def main() -> int:
         write_results(args.out / "base-generation-eval.jsonl", base["results"])
         report["base_generation_seconds"] = round(time.time() - started, 1)
         print("base:", json.dumps(report["base_generation"]), flush=True)
+        write_report(args.out, report)  # kept even if training fails later
     if args.load_in_4bit:
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
     else:
@@ -265,14 +273,14 @@ def main() -> int:
             per_device_train_batch_size=args.batch,
             per_device_eval_batch_size=args.batch,
             gradient_accumulation_steps=args.grad_accum,
-            warmup_ratio=0.03,
+            warmup_steps=0.03,  # a float below 1 is a share of the steps
             lr_scheduler_type="cosine",
             logging_steps=10,
             eval_strategy="epoch",
             save_strategy="no",
             fp16=fp16,
-            bf16=not fp16,
-            group_by_length=True,
+            bf16=bf16,
+            max_steps=args.max_steps,
             report_to="none",
             seed=args.seed,
             remove_unused_columns=False,
@@ -297,7 +305,7 @@ def main() -> int:
     report["generation_seconds"] = round(time.time() - started, 1)
     print("trained:", json.dumps(report["generation"]), flush=True)
     write_results(args.out / "generation-eval.jsonl", evaluation["results"])
-    (args.out / "train-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    write_report(args.out, report)
     return 0
 
 
