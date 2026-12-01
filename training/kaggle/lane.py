@@ -283,7 +283,7 @@ def push(args) -> str:
 
 def push_bench(args, state: dict) -> str:
     """The project benchmark with a larger model (training/kaggle/bench_kernel.py)."""
-    if args.bench_split in ("test", "test2", "test3") and state.get("git_dirty", True):
+    if args.bench_split in ("test", "test2", "test3", "test4") and state.get("git_dirty", True):
         raise SystemExit("rebuild the bundle from a clean, committed tree for the test split")
     job = {
         "kind": "bench",
@@ -463,7 +463,10 @@ def main() -> int:
     p.add_argument("--model", choices=("3b", "14b", "32b"), default="14b", help="bench only")
     p.add_argument("--trained-kernel", help="bench only: the slug of a fetched review-train kernel")
     p.add_argument(
-        "--bench-split", choices=("dev", "test", "test2", "test3"), default="dev", help="bench only"
+        "--bench-split",
+        choices=("dev", "test", "test2", "test3", "test4"),
+        default="dev",
+        help="bench only",
     )
     p.add_argument("--projects", nargs="*", help="bench only: a subset of the split")
     p.add_argument("--arms", default="A,B,C,D")
