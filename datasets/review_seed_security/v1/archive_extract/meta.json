@@ -1,0 +1,1 @@
+{"domain": "zip upload unpacking", "kinds": ["path-containment", "allow-list", "compare-digest", "safe-parse", "size-limit"]}

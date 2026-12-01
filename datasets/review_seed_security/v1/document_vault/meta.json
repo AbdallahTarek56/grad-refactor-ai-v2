@@ -1,0 +1,1 @@
+{"domain": "user document storage", "kinds": ["path-containment", "permission-check", "secure-token", "compare-digest", "allow-list", "size-limit"]}

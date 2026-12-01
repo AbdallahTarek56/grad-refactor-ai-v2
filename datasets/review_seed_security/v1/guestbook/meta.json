@@ -1,0 +1,1 @@
+{"domain": "website guestbook", "kinds": ["sql-params", "html-escape", "permission-check", "allow-list", "size-limit"]}

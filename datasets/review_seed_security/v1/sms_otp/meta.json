@@ -1,0 +1,1 @@
+{"domain": "sms one-time passcodes", "kinds": ["secure-token", "compare-digest", "sql-params", "permission-check", "size-limit"]}

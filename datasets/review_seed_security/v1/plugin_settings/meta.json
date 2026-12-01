@@ -1,0 +1,1 @@
+{"domain": "plugin settings files", "kinds": ["path-containment", "safe-parse", "allow-list", "permission-check", "size-limit"]}

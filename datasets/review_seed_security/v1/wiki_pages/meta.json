@@ -1,0 +1,1 @@
+{"domain": "wiki page editing", "kinds": ["sql-params", "html-escape", "permission-check", "safe-parse", "size-limit"]}

@@ -1,0 +1,1 @@
+{"domain": "webhook signatures", "kinds": ["compare-digest", "safe-parse", "allow-list", "secure-token", "permission-check", "size-limit"]}

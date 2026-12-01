@@ -1,0 +1,1 @@
+{"domain": "private chat rooms", "kinds": ["sql-params", "permission-check", "html-escape", "secure-token", "compare-digest", "size-limit"]}

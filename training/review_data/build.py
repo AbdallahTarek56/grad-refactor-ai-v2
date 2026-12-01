@@ -4,6 +4,8 @@
         [--mutants datasets/review_train/v1/mutants.jsonl]
         [--external datasets/review_train/v1/external/tssb_bugs.jsonl]
         [--out datasets/review_train/v1/records.jsonl]
+        [--with-quality-security [--security ...security_mutants.jsonl]
+         [--quality ...quality_mutants.jsonl]]   (default --out: records-all.jsonl)
 
 The prompts are made by the same functions the project review uses
 (refactor_ai.project.agents.bug_messages and check_messages), so a record's input is
@@ -14,6 +16,14 @@ exactly what the agent sees at review time. Two roles are trained:
   {"findings": []}, which teaches the model not to invent bugs.
 - finding_checker: a claim and the code around it. The claim on the buggy code is
   answered "real"; the same claim on the correct code is answered "not_a_problem".
+
+With --with-quality-security a third role is added (see from_quality_security):
+
+- quality_security: one file window cut as the project review cuts it (at most 160
+  lines, between top-level statements), numbered by its file lines. A window with one
+  planted security or quality problem (mutate_security.py, mutate_quality.py) is answered
+  with that finding; unchanged windows (about CLEAN_SHARE of these records) are answered
+  with {"findings": []}. The finding_checker gets the same real / not_a_problem pairs.
 
 Splits are made per seed module (or per external project), so validation never shares
 code with training. Crash-only mutations (a TypeError or AttributeError at once) are kept
@@ -48,6 +58,37 @@ CRASH_KEEP = 0.25
 CLEAN_RATIO = 0.6  # clean bug_finder records per buggy one
 DESCRIPTION_SHARE = 0.5
 WINDOW = 8
+WINDOW_LINES = 160  # ReviewSettings.window_lines: the quality_security agent's file windows
+SECURITY_SEED = ROOT / "datasets" / "review_seed_security" / "v1"
+CLEAN_SHARE = 0.4  # share of quality_security records that are unchanged windows
+CLEAN_VARIANTS = 2  # an unchanged window is used at most twice (with and without description)
+# planted bugs that are also quality problems: their windows are never used as clean ones
+BUG_NOT_CLEAN = {"mutable-default"}
+KIND_SHARE = 0.25  # no kind of planted problem makes up more than this share of its category
+
+
+def review_windows(source: str, size: int = WINDOW_LINES) -> list[tuple[int, int]]:
+    """The (first, last) lines of the quality windows of a module, cut as the project review
+    cuts them (ProjectReview._windows): at most `size` lines, between top-level statements."""
+    lines = source.splitlines()
+    tree = ast.parse("\n".join(lines))
+    starts = [node.lineno for node in tree.body] + [len(lines) + 1]
+    windows, begin = [], 1
+    for stop in starts[1:]:
+        if stop - begin > size and stop - 1 > begin:
+            windows.append((begin, min(stop - 1, begin + size - 1)))
+            begin = stop
+    if begin <= len(lines):
+        windows.append((begin, min(len(lines), begin + size - 1)))
+    return windows
+
+
+def window_around(source: str, line: int) -> tuple[int, int] | None:
+    """The review window that shows `line`, or None when the review never shows it."""
+    for begin, end in review_windows(source):
+        if begin <= line <= end:
+            return begin, end
+    return None
 
 
 def split_of(group: str) -> str:
@@ -131,7 +172,7 @@ def from_mutants(rows: list[dict], rng: random.Random) -> list[dict]:
     records = []
     originals: dict[str, str] = {}
     docstrings: dict[str, str | None] = {}
-    for module in {r["module"] for r in rows}:
+    for module in sorted({r["module"] for r in rows}):
         source = (SEED / module / "subject.py").read_text(encoding="utf-8")
         originals[module] = source
         docstrings[module] = ast.get_docstring(ast.parse(source))
@@ -385,6 +426,207 @@ def _renumber(messages: list[dict], offset: int) -> list[dict]:
     return out
 
 
+def _seed_folder(row: dict) -> Path:
+    """Security rows come from the security seeds; quality rows name their seed."""
+    return (SEED if row.get("seed") == "review_seed" else SECURITY_SEED) / row["module"]
+
+
+def _group(folder: Path) -> str:
+    """Bug records use seed:<module>; the security seeds get their own prefix."""
+    prefix = "security" if folder.parent == SECURITY_SEED else "seed"
+    return f"{prefix}:{folder.name}"
+
+
+def quality_record(rid, split, source_kind, group, file, code, begin, description, findings):
+    return {
+        "id": rid,
+        "split": split,
+        "role": "quality_security",
+        "source": source_kind,
+        "group": group,
+        "messages": messages_dicts(agents.quality_messages(file, code, begin, [], description)),
+        "completion": json.dumps({"findings": findings}, ensure_ascii=False),
+    }
+
+
+def capped(rows: list[dict], rng: random.Random) -> list[dict]:
+    """The planted problems to use: no kind (sql-injection, dead-code, ...) above KIND_SHARE
+    of its category."""
+    by_kind = defaultdict(list)
+    for row in rows:
+        by_kind[(row["category"], row["kind"])].append(row)
+    totals = Counter(row["category"] for row in rows)
+    kept = []
+    for (category, _), items in sorted(by_kind.items()):
+        rng.shuffle(items)
+        kept.extend(items[: max(1, int(KIND_SHARE * totals[category]))])
+    rng.shuffle(kept)
+    return kept
+
+
+def from_quality_security(
+    rows: list[dict], rng: random.Random, bug_rows: list[dict] = ()
+) -> list[dict]:
+    """quality_security and finding_checker records from planted security and quality
+    problems; the file window shown is the review window that holds the planted line.
+
+    Unchanged windows answered with no findings make up CLEAN_SHARE of the
+    quality_security records. The seed modules have about one window each, so when they
+    run out the rest are windows holding one planted logic bug (from mutants.jsonl), also
+    answered with no findings: a wrong comparison or operator is the bug finder's job,
+    not a security or quality problem."""
+    records = []
+    originals: dict[Path, str] = {}
+    planted_windows: set[tuple[Path, int]] = set()
+    used = capped([r for r in rows if r["used"]], rng)
+    for n, row in enumerate(used):
+        folder = _seed_folder(row)
+        if folder not in originals:
+            originals[folder] = (folder / "subject.py").read_text(encoding="utf-8")
+        original = originals[folder]
+        window = window_around(row["source"], row["line"])
+        if window is None:
+            continue  # the review never shows this line
+        begin, end = window
+        lines = row["source"].splitlines()
+        group = _group(folder)
+        split = split_of(group)
+        file = f"{folder.name}.py"
+        docstring = ast.get_docstring(ast.parse(original))
+        description = docstring if rng.random() < DESCRIPTION_SHARE else None
+        code = lines[row["line"] - 1].strip()
+        finding = {
+            "line": row["line"],
+            "code": code,
+            "category": row["category"],
+            "problem": row["problem"],
+            "recommendation": row["recommendation"],
+            "severity": row["severity"],
+        }
+        source_kind = f"planted-{row['category']}"
+        rid = f"{row['category'][:4]}-{folder.name}-{n:05d}"
+        records.append(
+            quality_record(
+                rid + "-plant",
+                split,
+                source_kind,
+                folder.name,
+                file,
+                "\n".join(lines[begin - 1 : end]),
+                begin,
+                description,
+                [finding],
+            )
+        )
+        original_window = window_around(original, row["orig_line"])
+        if original_window is not None:
+            planted_windows.add((folder, original_window[0]))
+        records.append(
+            checker_record(
+                rid + "-real",
+                split,
+                source_kind,
+                folder.name,
+                row["problem"],
+                lines,
+                row["line"],
+                "real",
+                short(f"Line {row['line']} reads `{short(code, 60)}`. {row['problem']}", 300),
+            )
+        )
+        records.append(
+            checker_record(
+                rid + "-fine",
+                split,
+                source_kind,
+                folder.name,
+                row["problem"],
+                original.splitlines(),
+                row["orig_line"],
+                "not_a_problem",
+                short(row["fine_reason"], 300),
+            )
+        )
+    # unchanged windows of the seed modules, answered with no findings
+    planted_count = sum(1 for r in records if r["role"] == "quality_security")
+    target = round(planted_count * CLEAN_SHARE / (1 - CLEAN_SHARE))
+    folders = sorted(p for seed in (SEED, SECURITY_SEED) for p in seed.iterdir() if p.is_dir())
+    candidates = []
+    for folder in folders:
+        source = originals.get(folder) or (folder / "subject.py").read_text(encoding="utf-8")
+        originals[folder] = source
+        for begin, end in review_windows(source):
+            if end - begin >= 10:
+                candidates.append((folder, begin, end))
+    rng.shuffle(candidates)
+    # windows that also appear with a planted problem first: the contrast teaches the most
+    candidates.sort(key=lambda c: (c[0], c[1]) not in planted_windows)
+    clean = []
+    for variant in range(CLEAN_VARIANTS):
+        clean.extend((variant, c) for c in candidates)
+    for n, (variant, (folder, begin, end)) in enumerate(clean[:target]):
+        source = originals[folder]
+        group = _group(folder)
+        docstring = ast.get_docstring(ast.parse(source))
+        # the two uses of a window differ in whether the description is shown
+        flip = int(hashlib.sha256(f"{folder.name}:{begin}".encode()).hexdigest(), 16) % 2
+        description = docstring if (variant + flip) % 2 == 0 else None
+        records.append(
+            quality_record(
+                f"qs-clean-{folder.name}-{begin}-{variant}-{n:05d}",
+                split_of(group),
+                "clean",
+                folder.name,
+                f"{folder.name}.py",
+                "\n".join(source.splitlines()[begin - 1 : end]),
+                begin,
+                description,
+                [],
+            )
+        )
+    # top up with windows that hold a planted logic bug
+    missing = target - min(target, len(clean))
+    bugs = [r for r in bug_rows if r["used"] and r["operator"] not in BUG_NOT_CLEAN]
+    rng.shuffle(bugs)
+    seen = set()
+    for row in bugs:
+        if missing <= 0:
+            break
+        window = window_around(row["source"], row["line"])
+        if window is None or (row["module"], window[0]) in seen:
+            continue
+        seen.add((row["module"], window[0]))
+        begin, end = window
+        group = f"seed:{row['module']}"
+        docstring = ast.get_docstring(ast.parse(originals[SEED / row["module"]]))
+        description = docstring if rng.random() < DESCRIPTION_SHARE else None
+        records.append(
+            quality_record(
+                f"qs-logic-{row['module']}-{begin}-{missing:05d}",
+                split_of(group),
+                "clean-logic-bug",
+                row["module"],
+                f"{row['module']}.py",
+                "\n".join(row["source"].splitlines()[begin - 1 : end]),
+                begin,
+                description,
+                [],
+            )
+        )
+        missing -= 1
+    return records
+
+
+def category_of(record: dict) -> str:
+    completion = json.loads(record["completion"])
+    if record["role"] == "finding_checker":
+        return completion["verdict"]
+    findings = completion["findings"]
+    if not findings:
+        return "clean"
+    return findings[0].get("category", "bug")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=7)
@@ -392,14 +634,30 @@ def main() -> int:
     parser.add_argument(
         "--external", type=Path, nargs="*", default=[DATA / "external" / "tssb_bugs.jsonl"]
     )
-    parser.add_argument("--out", type=Path, default=DATA / "records.jsonl")
+    parser.add_argument("--out", type=Path, default=None, help="default records.jsonl")
+    parser.add_argument(
+        "--with-quality-security",
+        action="store_true",
+        help="add quality_security records (default --out: records-all.jsonl)",
+    )
+    parser.add_argument("--security", type=Path, default=DATA / "security_mutants.jsonl")
+    parser.add_argument("--quality", type=Path, default=DATA / "quality_mutants.jsonl")
     args = parser.parse_args()
+    if args.out is None:
+        name = "records-all.jsonl" if args.with_quality_security else "records.jsonl"
+        args.out = DATA / name
     rng = random.Random(args.seed)
     rows = [json.loads(line) for line in args.mutants.read_text(encoding="utf-8").splitlines()]
     records = from_mutants(rows, rng)
     for path in args.external:
         if path.exists():
             records.extend(from_external(path, rng))
+    if args.with_quality_security:
+        planted_rows = []
+        for path in (args.security, args.quality):
+            text = path.read_text(encoding="utf-8")
+            planted_rows.extend(json.loads(line) for line in text.splitlines() if line)
+        records.extend(from_quality_security(planted_rows, rng, rows))
     rng.shuffle(records)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="\n") as handle:
@@ -417,6 +675,10 @@ def main() -> int:
         json.loads(r["completion"])["verdict"] for r in records if r["role"] == "finding_checker"
     )
     print(dict(findings), dict(verdicts), f"total {len(records)} -> {args.out}")
+    if args.with_quality_security:
+        by_category = Counter((r["role"], r["source"], category_of(r)) for r in records)
+        for key, value in sorted(by_category.items()):
+            print(*key, value)
     return 0
 
 

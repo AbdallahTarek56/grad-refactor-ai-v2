@@ -31,7 +31,7 @@ target-version = "py311"
 line-length = 100
 # Benchmark projects contain seeded problems on purpose; the review seed modules are
 # training data whose planted bugs are recorded by line number, so they stay as written.
-extend-exclude = ["datasets/project_bench", "datasets/review_seed"]
+extend-exclude = ["datasets/project_bench", "datasets/review_seed", "datasets/review_seed_security"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

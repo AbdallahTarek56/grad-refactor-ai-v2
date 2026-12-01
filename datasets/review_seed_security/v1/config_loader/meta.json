@@ -1,0 +1,1 @@
+{"domain": "application settings files", "kinds": ["path-containment", "safe-parse", "allow-list", "compare-digest", "permission-check", "size-limit"]}
