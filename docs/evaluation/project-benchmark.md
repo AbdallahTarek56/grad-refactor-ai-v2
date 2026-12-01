@@ -233,8 +233,9 @@ run, a documented re-freeze.
 Both arms review each project exactly as an upload with the service's default review
 settings and the project's visible tests turned on.
 
-- `static`: no model. ruff, the project rules, the index metrics and the guard-clause
-  check; the only fixes are the deterministic guard-clause rewrites.
+- `static`: no model. ruff, the project rules, the index metrics, the unused-definition
+  and clone checks and the guard-clause check; the only fixes are the deterministic
+  guard-clause rewrites.
 - `full`: the same plus the agents (architecture reviewer and checker, bug finder,
   quality and security reviewer, finding checker, fixer, fix reviewer) on the pinned
   Qwen2.5-Coder-3B-Instruct GGUF model (q4_k_m), greedy decoding.

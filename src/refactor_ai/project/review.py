@@ -37,7 +37,7 @@ from refactor_ai.contracts import (
     ProviderMode,
     Role,
 )
-from refactor_ai.project import agents, fixes, static, typecheck
+from refactor_ai.project import agents, fixes, rules, static, typecheck
 from refactor_ai.project.index import (
     FunctionInfo,
     ProjectIndex,
@@ -101,6 +101,17 @@ RULE_ADVICE_PROJECT = {
     "iterated-list-mutated": "Iterate over a copy (for x in list(items)) or build a new list.",
     "identity-comparison-of-computed-value": "Compare values with == instead of is.",
     "value-never-used": "Remove the computation or use its result.",
+    "unreachable-code": "Delete the unreachable lines, or move them before the statement that "
+    "leaves the block if they were meant to run.",
+    "constant-condition": "Delete the branch that never runs, or replace the constant with the "
+    "condition that was intended.",
+    "shadowed-branch": "Put the narrower condition or exception first, or delete the branch "
+    "that can never run.",
+    "path-traversal": "Resolve the joined path and refuse it unless it stays inside the folder "
+    "(path.resolve().is_relative_to(folder.resolve())), or reduce the input to a plain file "
+    "name and reject '..', separators and absolute paths.",
+    "unescaped-html": "Escape every inserted value with html.escape (or use a template engine "
+    "with autoescaping) before it goes into the HTML.",
 }
 
 
@@ -225,6 +236,7 @@ class ProjectReviewer:
         self.budget = Budget(self.settings.max_calls, self.settings.time_limit_s, clock)
         self.lines: dict[str, list[str]] = {}
         self.index: ProjectIndex | None = None
+        self.facts: rules.ProjectFacts | None = None
         self._readme: str | None = None
         # Spec test files kept for the run (name -> code): passing tests and failing tests
         # the spec checker blamed on the code. They join every test run of the fixes.
@@ -318,6 +330,7 @@ class ProjectReviewer:
         self.on_progress(ProjectStatus.INDEXING, "Reading the project")
         index = build_index(self.workspace)
         self.index = index
+        self.facts = static.project_facts(self.workspace, index)
         self._stage("index", started)
 
         started = self.clock()
@@ -974,7 +987,7 @@ class ProjectReviewer:
                 failures["syntax"].append(note)
                 continue
             step = fixes.static_recheck(
-                finding_group, function.file, state.source, state.span, applied
+                finding_group, function.file, state.source, state.span, applied, self.facts
             )
             cycle = self._import_cycle(function.file, state.source, applied.patched)
             if step.status not in ("pass", "partial") or cycle:
@@ -1008,7 +1021,9 @@ class ProjectReviewer:
         fix.explanation = " ".join(explanations) or None
         fix.syntax = FixCheck(status="pass", detail="The patched file parses.")
         total = fixes.AppliedFix(state.source, state.span, fix.diff)
-        fix.static_recheck = fixes.static_recheck(fixed, function.file, source, span, total)
+        fix.static_recheck = fixes.static_recheck(
+            fixed, function.file, source, span, total, self.facts
+        )
         typed = [f for f in fixed if f.source.startswith("static:mypy:")]
         if typed and fix.static_recheck.status in ("pass", "partial"):
             fix.static_recheck = self._mypy_recheck(typed, function, state)

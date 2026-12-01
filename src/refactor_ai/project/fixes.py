@@ -219,7 +219,9 @@ def ruff_source(source: str, file: str) -> tuple[list[dict], str | None]:
         return [], "ruff returned output that is not JSON"
 
 
-def _codes_in(source: str, file: str, span: Span) -> tuple[Counter, str | None]:
+def _codes_in(
+    source: str, file: str, span: Span, facts: rules.ProjectFacts | None = None
+) -> tuple[Counter, str | None]:
     """Rule identifiers found inside the span: ruff codes and project rule names."""
     diagnostics, problem = ruff_source(source, file)
     codes: Counter = Counter()
@@ -231,7 +233,7 @@ def _codes_in(source: str, file: str, span: Span) -> tuple[Counter, str | None]:
         tree = ast.parse(source)
     except (SyntaxError, ValueError, RecursionError):
         return codes, problem
-    for hit in rules.check(tree):
+    for hit in rules.check(tree, facts):
         if span.def_line <= hit.line <= span.end_line:
             codes[f"rule:{hit.rule}"] += 1
     return codes, problem
@@ -252,9 +254,11 @@ def static_recheck(
     before: str,
     span_before: Span,
     applied: AppliedFix,
+    facts: rules.ProjectFacts | None = None,
 ) -> FixCheck:
     """pass when the findings' rules are gone and nothing new appears in the function;
-    partial when some are gone and nothing new appears; fail otherwise."""
+    partial when some are gone and nothing new appears; fail otherwise. `facts` are the
+    project facts the scan used, so the project rules see the same classes before and after."""
     if any(f.source == "static:task:guard_clauses" for f in findings):
         result = guard_clauses.rubric(
             function_text(before, span_before), function_text(applied.patched, applied.span_after)
@@ -262,8 +266,8 @@ def static_recheck(
         if not result.passed:
             failed = [name for name, passed in result.checks.items() if not passed]
             return FixCheck(status="fail", detail="Rubric checks failed: " + ", ".join(failed))
-    old, problem = _codes_in(before, file, span_before)
-    new, problem_after = _codes_in(applied.patched, file, applied.span_after)
+    old, problem = _codes_in(before, file, span_before, facts)
+    new, problem_after = _codes_in(applied.patched, file, applied.span_after, facts)
     if problem or problem_after:
         return FixCheck(status="not_run", detail=problem or problem_after)
     targets = Counter(t for t in (target_rule(f) for f in findings) if t)

@@ -1,5 +1,5 @@
-"""Deterministic findings: ruff, mypy, the project rules, the index metrics and the
-guard-clause task.
+"""Deterministic findings: ruff, mypy, the project rules, the index metrics, unused private
+definitions, copy-pasted code and the guard-clause task.
 
 ruff runs as a separate process on the workspace with a fixed rule selection and no
 configuration from the project (`--isolated`); it parses files and never executes them.
@@ -15,7 +15,7 @@ import sys
 import textwrap
 from pathlib import Path
 
-from refactor_ai.project import rules
+from refactor_ai.project import clones, deadcode, rules
 from refactor_ai.project.index import FunctionInfo, ProjectIndex
 from refactor_ai.project.models import Category, Finding, Severity
 from refactor_ai.project.workspace import Workspace
@@ -203,33 +203,176 @@ RULE_INFO = {
         "Identity comparison of a computed value",
     ),
     "value-never-used": (Category.QUALITY, Severity.LOW, "A value is computed but never used"),
+    "unreachable-code": (Category.QUALITY, Severity.MEDIUM, "Unreachable code"),
+    "constant-condition": (Category.QUALITY, Severity.LOW, "Branch that never runs"),
+    "shadowed-branch": (Category.BUG, Severity.MEDIUM, "Branch that never runs"),
+    # Medium: the rule sees one function, not whether its callers pass trusted values.
+    "path-traversal": (
+        Category.SECURITY,
+        Severity.MEDIUM,
+        "File path built from input can leave its folder",
+    ),
+    "unescaped-html": (Category.SECURITY, Severity.HIGH, "Unescaped input in HTML"),
 }
+CONFIG_SUFFIXES = (".toml", ".cfg", ".ini")
 
 
-def rule_findings(workspace: Workspace, index: ProjectIndex) -> list[Finding]:
+def module_trees(workspace: Workspace, index: ProjectIndex) -> dict[str, ast.Module]:
+    """The syntax tree of every module that parses, by file."""
+    return {
+        module.file: ast.parse(workspace.read(module.file))
+        for module in index.modules.values()
+        if not module.parse_error
+    }
+
+
+def project_facts(workspace: Workspace, index: ProjectIndex) -> rules.ProjectFacts:
+    """What the project rules need to know about the whole project (its text fields)."""
+    return rules.project_facts(module_trees(workspace, index).values())
+
+
+def rule_findings(
+    workspace: Workspace, index: ProjectIndex, facts: rules.ProjectFacts | None = None
+) -> list[Finding]:
+    trees = module_trees(workspace, index)
+    facts = facts or rules.project_facts(trees.values())
     found = []
-    for module in index.modules.values():
-        if module.parse_error:
-            continue
-        tree = ast.parse(workspace.read(module.file))
-        for hit in rules.check(tree):
+    for file, tree in trees.items():
+        test = index.by_file[file].is_test
+        for hit in rules.check(tree, facts):
             category, severity, title = RULE_INFO[hit.rule]
+            if test and category is Category.SECURITY:
+                continue  # tests build paths and markup from their own literals
             found.append(
                 Finding(
                     id="",
                     category=category,
                     severity=severity,
                     source=f"static:rule:{hit.rule}",
-                    file=module.file,
+                    file=file,
                     line_start=hit.line,
                     line_end=hit.end_line,
-                    symbol=_symbol(index, module.file, hit.line),
-                    title=title,
+                    symbol=_symbol(index, file, hit.line),
+                    title=hit.title or title,
                     explanation=hit.message,
                     evidence=f"project rule {hit.rule}",
-                    fixable=enclosing_function(index, module.file, hit.line) is not None,
+                    fixable=enclosing_function(index, file, hit.line) is not None,
                 )
             )
+    return found
+
+
+UNUSED_WORDS = {
+    "function": ("Function", "is never called anywhere in the project"),
+    "method": ("Method", "is never called anywhere in the project"),
+    "class": ("Class", "is never used anywhere in the project"),
+    "attribute": ("Attribute", "is assigned but never read anywhere in the project"),
+}
+
+
+def unused_findings(workspace: Workspace, index: ProjectIndex) -> list[Finding]:
+    """Private functions, methods, classes and attributes that nothing uses."""
+    trees = module_trees(workspace, index)
+    tests = {module.file for module in index.modules.values() if module.is_test}
+    texts = [workspace.read(f) for f in workspace.files if f.endswith(CONFIG_SUFFIXES)]
+    found = []
+    for unused in deadcode.find_unused(trees, skip=tests, texts=texts):
+        kind, verdict = UNUSED_WORDS[unused.kind]
+        name = f"self.{unused.name}" if unused.kind == "attribute" else unused.qualname
+        if unused.line_start == unused.line_end:
+            place = f"line {unused.line_start}"
+        else:
+            place = f"lines {unused.line_start}-{unused.line_end}"
+        if unused.kind == "attribute":
+            explanation = (
+                f"`{name}` is set at {place} of {unused.file} ({unused.qualname}), but no "
+                "module, test or configuration file reads it, so the value is computed and "
+                "stored for nothing."
+            )
+            recommendation = "Remove the attribute and the code that computes it, or use it."
+        else:
+            explanation = (
+                f"`{name}` is defined at {place} of {unused.file}, but no module, test or "
+                "configuration file of the project refers to it (by name, attribute or "
+                "string), so it is dead code that still has to be read and kept working."
+            )
+            recommendation = "Delete it, or call it from the place that repeats its logic."
+        found.append(
+            Finding(
+                id="",
+                category=Category.QUALITY,
+                severity=Severity.LOW,
+                source="static:index:unused-definition",
+                file=unused.file,
+                line_start=unused.line_start,
+                line_end=unused.line_end,
+                symbol=unused.qualname,
+                title=f"{kind} `{name}` in {unused.file} {verdict}",
+                explanation=explanation,
+                evidence="no use of the name outside its definition (names, attributes, "
+                "imports, strings and configuration files)",
+                recommendation=recommendation,
+            )
+        )
+    return found
+
+
+def clone_findings(workspace: Workspace, index: ProjectIndex) -> list[Finding]:
+    """Statement sequences repeated in two functions (or twice in one)."""
+    sources = {
+        module.file: workspace.read(module.file)
+        for module in index.modules.values()
+        if not module.parse_error
+    }
+    tests = {module.file for module in index.modules.values() if module.is_test}
+    # Identical whole functions are already reported as duplicate-function.
+    identical = {
+        frozenset({(f.file, f.qualname), (g.file, g.qualname)})
+        for group in index.duplicates
+        for f in group
+        for g in group
+        if f is not g
+    }
+    found = []
+    for clone in clones.find_clones(sources, skip=tests):
+        first, second = clone.first, clone.second
+        places = frozenset({(first.file, first.symbol), (second.file, second.symbol)})
+        if clone.whole and places in identical:
+            continue
+        lines = first.line_end - first.line_start + 1
+        if (first.file, first.symbol) == (second.file, second.symbol):
+            title = f"`{first.symbol}` in {first.file} repeats the same {lines}-line block twice"
+        else:
+            if first.file == second.file:
+                pair = f"`{first.symbol}` and `{second.symbol}` in {first.file}"
+            else:
+                pair = f"`{first.symbol}` in {first.file} and `{second.symbol}` in {second.file}"
+            if clone.whole:
+                title = f"{pair} have the same body"
+            else:
+                title = f"{pair} repeat the same {lines}-line block"
+        found.append(
+            Finding(
+                id="",
+                category=Category.QUALITY,
+                severity=Severity.MEDIUM,
+                source="static:index:duplicated-code",
+                file=first.file,
+                line_start=first.line_start,
+                line_end=first.line_end,
+                symbol=first.symbol,
+                title=title,
+                explanation=f"Lines {first.line_start}-{first.line_end} of {first.file} "
+                f"(`{first.symbol}`) and lines {second.line_start}-{second.line_end} of "
+                f"{second.file} (`{second.symbol}`) hold the same {clone.statements} "
+                "statements once local names and literal values are set aside, so a change "
+                "to this logic has to be made in both places and the copies can drift apart.",
+                evidence=f"{clone.statements} statements, {clone.tokens} tokens, equal "
+                "syntax trees after renaming",
+                recommendation="Move the shared steps into one function and call it from both "
+                "places, passing what differs as arguments.",
+            )
+        )
     return found
 
 
@@ -450,6 +593,8 @@ def scan(workspace: Workspace, index: ProjectIndex) -> tuple[list[Finding], list
         *typecheck.mypy_findings(errors, index),
         *rule_findings(workspace, index),
         *index_findings(index),
+        *unused_findings(workspace, index),
+        *clone_findings(workspace, index),
         *task_findings(workspace, index),
     ]
     return findings, warnings
