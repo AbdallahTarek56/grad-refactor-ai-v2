@@ -6,7 +6,9 @@ kernel on 2 x T4. On Kaggle it:
 1. records the hardware and verifies the bundle against bundle-manifest.json;
 2. builds the locked environment with uv (Python 3.11, uv.lock without dev packages) and
    adds llama-cpp-python 0.3.4 from its prebuilt CUDA 12.4 wheel index;
-3. downloads the job's GGUF model at a pinned revision and checks its SHA-256;
+3. downloads the job's GGUF model at a pinned revision and checks its SHA-256, or, for a
+   model trained by training/kaggle/train_review_kernel.py, takes the GGUF from that
+   kernel's output (attached as a kernel source) and checks the SHA-256 the job names;
 4. runs the static arm and the model arm of scripts/project_benchmark_model_arm.py on the
    job's split as an unprivileged user (the project test runner drops root to "nobody",
    whose access to the runner's private temporary folders the frozen code does not set up);
@@ -29,6 +31,12 @@ from pathlib import Path
 JOB = {}  # replaced by lane.py
 
 MODELS = {
+    "3b": {
+        "repo": "Qwen/Qwen2.5-Coder-3B-Instruct-GGUF",
+        "revision": "f74adce6aa16316c625447af059dbebe4983757c",
+        "file": "qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+        "sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+    },
     "14b": {
         "repo": "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF",
         "revision": "5b379ec4bf71bafecb5f9081ad28b19939128988",
@@ -191,7 +199,30 @@ def install() -> None:
         raise RuntimeError("llama-cpp-python has no GPU offload")
 
 
+def trained_model() -> Path:
+    """The GGUF a training kernel wrote, from that kernel's attached output."""
+    trained = JOB["trained"]
+    name = Path(trained["file"]).name
+    found = sorted(Path("/kaggle/input").rglob(name))
+    if not found:
+        raise FileNotFoundError(f"{name} is not under /kaggle/input")
+    path = found[0]
+    digest = sha256_file(path)
+    if digest != trained["sha256"]:
+        raise ValueError(f"{name} sha256 {digest} != {trained['sha256']}")
+    MODELS[JOB["model"]] = {
+        "repo": f"kaggle:{trained['kernel']}",
+        "revision": trained["sha256"][:16],
+        "file": name,
+        "sha256": digest,
+    }
+    STATUS["model"] = {**MODELS[JOB["model"]], "verified": True, "trained": trained}
+    return path
+
+
 def download_model() -> Path:
+    if JOB.get("trained"):
+        return trained_model()
     spec = MODELS[JOB["model"]]
     os.environ["HF_HUB_DISABLE_XET"] = "1"
     from huggingface_hub import hf_hub_download
@@ -280,7 +311,7 @@ def main() -> int:
     TMP.mkdir(parents=True, exist_ok=True)
     ok = True
     try:
-        if JOB.get("model") not in MODELS or JOB.get("split") not in (
+        if (JOB.get("model") not in MODELS and not JOB.get("trained")) or JOB.get("split") not in (
             "dev",
             "test",
             "test2",

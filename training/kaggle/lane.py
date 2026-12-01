@@ -35,7 +35,7 @@ STATE = HERE / "bundle-state.json"
 OWNER = "abdelrhmanadel208"
 DATASET = f"{OWNER}/grad-refactor-ai-bundle"
 ACCELERATOR = "NvidiaTeslaT4"
-KAGGLE = [sys.executable, "-m", "uv", "tool", "run", "--from", "kaggle", "kaggle"]
+KAGGLE = [sys.executable, "-m", "uv", "tool", "run", "--with", "six", "--from", "kaggle", "kaggle"]
 TERMINAL = ("complete", "error", "cancelacknowledged", "cancel_acknowledged")
 BUNDLE_FILES = (
     "pyproject.toml",
@@ -54,6 +54,12 @@ BUNDLE_FILES = (
     "training/requirements-cuda.txt",
     "training/kaggle/kernel_template.py",
     "training/kaggle/bench_kernel.py",
+    "training/kaggle/train_review_kernel.py",
+    "training/train_review.py",
+    "training/merge_to_gguf.py",
+    "training/review_data/*.py",
+    "datasets/review_train/v1/records*.jsonl",
+    "datasets/review_train/v1/external/humanevalfix.jsonl",
     "datasets/project_bench/v1/**/*",
     "experiments/evaluation/project-bench/freeze*.json",
     "experiments/evaluation/protocol-freeze.json",
@@ -208,6 +214,8 @@ def push(args) -> str:
     state = json.loads(STATE.read_text(encoding="utf-8"))
     if args.job == "bench":
         return push_bench(args, state)
+    if args.job == "review-train":
+        return push_review_train(args, state)
     if args.split == "test":
         # The single final evaluation: only on demand, against a frozen protocol, and
         # from a bundle built from a committed, clean tree so the code is identifiable.
@@ -284,12 +292,31 @@ def push_bench(args, state: dict) -> str:
         "projects": args.projects or [],
         "bundle_sha256": state["bundle_sha256"],
     }
+    sources = ()
+    if args.trained_kernel:
+        # a model trained by train_review_kernel.py: its fetched status.json names the GGUF
+        status_path = ROOT / "runs" / "training" / f"kaggle-{args.trained_kernel}" / "status.json"
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        if not status.get("ok") or not status.get("gguf"):
+            raise SystemExit(f"{args.trained_kernel} did not finish with a GGUF")
+        size = status["job"]["size"]
+        job["model"] = f"{size}-review-{status['gguf']['sha256'][:8]}"
+        job["trained"] = {
+            "kernel": args.trained_kernel,
+            "file": status["gguf"]["file"],
+            "sha256": status["gguf"]["sha256"],
+            "base": size,
+            "records_sha256": status["job"]["records_sha256"],
+        }
+        sources = (args.trained_kernel,)
     key = sha256_bytes(json.dumps(job, sort_keys=True).encode())[:8]
-    slug = f"grad-refactor-ai-bench-{args.model}-{key}"
-    return push_kernel(slug, job, "bench_kernel.py", args.timeout_min)
+    slug = f"grad-refactor-ai-bench-{job['model']}-{key}"
+    return push_kernel(slug, job, "bench_kernel.py", args.timeout_min, sources)
 
 
-def push_kernel(slug: str, job: dict, template_name: str, timeout_min: int) -> str:
+def push_kernel(
+    slug: str, job: dict, template_name: str, timeout_min: int, kernel_sources=()
+) -> str:
     folder = KERNELS / slug
     folder.mkdir(parents=True, exist_ok=True)
     template = (HERE / template_name).read_text(encoding="utf-8")
@@ -311,7 +338,7 @@ def push_kernel(slug: str, job: dict, template_name: str, timeout_min: int) -> s
         "machine_shape": ACCELERATOR,
         "dataset_sources": [DATASET],
         "competition_sources": [],
-        "kernel_sources": [],
+        "kernel_sources": [f"{OWNER}/{source}" for source in kernel_sources],
         "model_sources": [],
     }
     (folder / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
@@ -380,6 +407,36 @@ def fetch(slug: str) -> Path:
     return destination
 
 
+def push_review_train(args, state: dict) -> str:
+    """LoRA training of the review agents (training/kaggle/train_review_kernel.py)."""
+    name = f"datasets/review_train/v1/{args.records}"
+    manifest = json.loads((STAGE / "bundle-manifest.json").read_text(encoding="utf-8"))
+    records_sha = manifest["files"].get(name)
+    if records_sha is None or records_sha != sha256_file(ROOT / name):
+        raise SystemExit(f"the bundle's {args.records} is not the current one; rebuild the bundle")
+    job = {
+        "kind": "review-train",
+        "size": args.size,
+        "epochs": args.epochs,
+        "lr": args.lr,
+        "rank": args.rank,
+        "alpha": args.alpha,
+        "max_length": args.max_length,
+        "batch": args.batch,
+        "grad_accum": args.grad_accum,
+        "load_in_4bit": args.load_in_4bit,
+        "eval_records": args.eval_records,
+        "base_eval": args.base_eval,
+        "gguf": not args.no_gguf,
+        "records": args.records,
+        "records_sha256": records_sha,
+        "bundle_sha256": state["bundle_sha256"],
+    }
+    key = sha256_bytes(json.dumps(job, sort_keys=True).encode())[:8]
+    slug = f"grad-refactor-ai-review-train-{args.size}-{key}"
+    return push_kernel(slug, job, "train_review_kernel.py", args.timeout_min)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -387,8 +444,24 @@ def main() -> int:
     b.add_argument("--adapter", type=Path)
     sub.add_parser("upload")
     p = sub.add_parser("push")
-    p.add_argument("--job", choices=("smoke", "train", "eval", "bench"), required=True)
-    p.add_argument("--model", choices=("14b", "32b"), default="14b", help="bench only")
+    p.add_argument(
+        "--job", choices=("smoke", "train", "eval", "bench", "review-train"), required=True
+    )
+    p.add_argument("--size", choices=("3b", "7b", "14b"), default="3b", help="review-train only")
+    p.add_argument("--epochs", type=float, default=2.0, help="review-train only")
+    p.add_argument("--lr", type=float, default=1e-4, help="review-train only")
+    p.add_argument("--rank", type=int, default=16, help="review-train only")
+    p.add_argument("--alpha", type=int, default=32, help="review-train only")
+    p.add_argument("--max-length", type=int, default=2048, help="review-train only")
+    p.add_argument("--batch", type=int, default=4, help="review-train only")
+    p.add_argument("--grad-accum", type=int, default=4, help="review-train only")
+    p.add_argument("--load-in-4bit", action="store_true", help="review-train only")
+    p.add_argument("--eval-records", type=int, default=300, help="review-train only")
+    p.add_argument("--base-eval", action="store_true", help="review-train only")
+    p.add_argument("--no-gguf", action="store_true", help="review-train only")
+    p.add_argument("--records", default="records.jsonl", help="review-train only")
+    p.add_argument("--model", choices=("3b", "14b", "32b"), default="14b", help="bench only")
+    p.add_argument("--trained-kernel", help="bench only: the slug of a fetched review-train kernel")
     p.add_argument(
         "--bench-split", choices=("dev", "test", "test2", "test3"), default="dev", help="bench only"
     )
