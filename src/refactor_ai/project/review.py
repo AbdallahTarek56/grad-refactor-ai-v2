@@ -106,13 +106,16 @@ RULE_ADVICE_PROJECT = {
 
 @dataclass
 class ReviewSettings:
-    max_calls: int = 110
-    time_limit_s: float = 45 * 60
-    bug_functions: int = 12
-    quality_windows: int = 6
+    # Coverage: every function of a typical project goes to the bug finder and every file
+    # window to the quality agent. Showing the bug finder only the 12 riskiest functions
+    # hid a fifth to almost half of the seeded bugs on the dev, test and test2 splits.
+    max_calls: int = 260
+    time_limit_s: float = 100 * 60
+    bug_functions: int = 60
+    quality_windows: int = 30
     window_lines: int = 160
     max_fixes: int = 20
-    max_findings_checked: int = 30
+    max_findings_checked: int = 60
     fix_steps: int = 4
     run_tests: bool = False
     finder_tokens: int = 512
@@ -127,6 +130,39 @@ class ReviewSettings:
     max_input_tokens: int = 6000
     call_timeout_s: float = 240.0
     seed: int = 42
+
+
+def file_windows(lines: list[str], limit: int) -> list[tuple[int, int]]:
+    """Consecutive (begin, end) line windows of at most `limit` lines that cover every line.
+
+    Windows are cut between top-level statements, and between the members of a class that
+    does not fit in one window, so a function is not split when it can be avoided. A single
+    piece longer than `limit` is cut into consecutive slices of `limit` lines.
+    """
+    total = len(lines)
+    if total == 0:
+        return []
+    tree = ast.parse("\n".join(lines))
+    cuts = {1}
+    for node in tree.body:
+        start = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
+        cuts.add(start)
+        if isinstance(node, ast.ClassDef) and node.end_lineno - start + 1 > limit:
+            for member in node.body:
+                decorators = getattr(member, "decorator_list", [])
+                cuts.add(min([member.lineno, *(d.lineno for d in decorators)]))
+    starts = sorted(c for c in cuts if c <= total) + [total + 1]
+    pieces = []  # (begin, end) between consecutive cuts, each at most `limit` lines
+    for begin, stop in zip(starts, starts[1:], strict=False):
+        for slice_begin in range(begin, stop, limit):
+            pieces.append((slice_begin, min(stop - 1, slice_begin + limit - 1)))
+    windows: list[tuple[int, int]] = []
+    for begin, end in pieces:
+        if windows and end - windows[-1][0] + 1 <= limit:
+            windows[-1] = (windows[-1][0], end)
+        else:
+            windows.append((begin, end))
+    return windows
 
 
 @dataclass
@@ -489,20 +525,10 @@ class ProjectReviewer:
         windows = []
         for module in modules:
             lines = self._lines(module.file)
-            if not lines:
-                continue
-            tree = ast.parse("\n".join(lines))
-            starts = [node.lineno for node in tree.body] + [len(lines) + 1]
-            begin = 1
-            for stop in starts[1:]:
-                if stop - begin > self.settings.window_lines and stop - 1 > begin:
-                    windows.append(
-                        (module.file, begin, min(stop - 1, begin + self.settings.window_lines - 1))
-                    )
-                    begin = stop
-            if begin <= len(lines):
-                windows.append(
-                    (module.file, begin, min(len(lines), begin + self.settings.window_lines - 1))
+            if lines:
+                windows.extend(
+                    (module.file, begin, end)
+                    for begin, end in file_windows(lines, self.settings.window_lines)
                 )
         return windows[: self.settings.quality_windows]
 
