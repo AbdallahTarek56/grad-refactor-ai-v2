@@ -267,7 +267,7 @@ def test_queue_limit_and_retention(tmp_path):
 
 
 def test_service_delete_refuses_an_id_that_is_not_a_project_id(tmp_path):
-    store = ProjectStore(tmp_path / "projects.sqlite3")
+    store = ProjectStore(tmp_path / "projects.sqlite3", retention=5)
     service = ProjectService(store, tmp_path / "projects")
     outside = tmp_path / "keep"
     outside.mkdir()
