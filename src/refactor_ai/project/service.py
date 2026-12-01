@@ -37,6 +37,7 @@ from refactor_ai.project.models import Fix, ProjectRecord, ProjectStatus
 from refactor_ai.project.review import ProjectReviewer, ReviewSettings
 from refactor_ai.project.testrun import ProjectTestRunner
 from refactor_ai.project.workspace import extract_project, open_workspace
+from refactor_ai.runs.records import is_valid_run_id
 
 logger = logging.getLogger(__name__)
 
@@ -220,6 +221,9 @@ class ProjectService:
         return self.store.list(limit)
 
     def delete(self, project_id: str) -> bool:
+        # The API checks the id too; this keeps rmtree inside root for any caller.
+        if not is_valid_run_id(project_id):
+            return False
         deleted = self.store.delete(project_id)
         shutil.rmtree(self.root / project_id, ignore_errors=True)
         return deleted
