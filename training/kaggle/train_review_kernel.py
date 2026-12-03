@@ -152,7 +152,7 @@ def install() -> None:
 
     constraints = TMP / "constraints.txt"
     constraints.write_text(f"torch=={torch.__version__}\n", encoding="utf-8")
-    extra = ["bitsandbytes>=0.45,<1"] if JOB["load_in_4bit"] else []
+    extra = ["bitsandbytes>=0.45,<1"]  # also for the 4-bit fallback of a run that runs out
     run(
         [
             sys.executable,
@@ -172,7 +172,7 @@ def install() -> None:
         [sys.executable, "-m", "pip", "uninstall", "--yes", "--quiet", "torchao"],
         "pip-uninstall-torchao",
     )
-    names = [*PINNED, "torch", *(["bitsandbytes"] if JOB["load_in_4bit"] else [])]
+    names = [*PINNED, "torch", "bitsandbytes"]
     check = subprocess.run(
         [
             sys.executable,
@@ -235,15 +235,34 @@ def train(base: Path) -> Path:
         "--external",
         str(REPO / "datasets" / "review_train" / "v1" / "external" / "humanevalfix.jsonl"),
     ]
-    if JOB["load_in_4bit"]:
-        command.append("--load-in-4bit")
     if JOB["base_eval"]:
         command.append("--base-eval")
-    run(command, "train", cwd=REPO)
+    four_bit = bool(JOB["load_in_4bit"])
+    try:
+        run([*command, *(["--load-in-4bit"] if four_bit else [])], "train", cwd=REPO)
+    except RuntimeError as error:
+        # Out of GPU memory in 16-bit: train the same LoRA on the 4-bit base (QLoRA),
+        # which needs about a third of the memory. Recorded in status.json.
+        if four_bit or "out of memory" not in str(error).lower():
+            raise
+        four_bit = True
+        log("out of GPU memory in 16-bit; training again with the base model in 4 bits")
+        shutil.rmtree(out, ignore_errors=True)
+        run([*command, "--load-in-4bit"], "train-4bit", cwd=REPO)
     report = json.loads((out / "train-report.json").read_text(encoding="utf-8"))
     STATUS["train"] = {
         k: report.get(k)
-        for k in ("records", "train_seconds", "train_loss", "base_generation", "generation")
+        for k in (
+            "records",
+            "precision",
+            "load_in_4bit",
+            "gradient_checkpointing",
+            "memory_probe",
+            "train_seconds",
+            "train_loss",
+            "base_generation",
+            "generation",
+        )
     }
     # the checkpoints folder is empty (save_strategy "no"); the adapter is what matters
     shutil.rmtree(out / "checkpoints", ignore_errors=True)

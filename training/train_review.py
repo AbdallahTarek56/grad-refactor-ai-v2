@@ -151,6 +151,30 @@ def generate_eval(model, tokenizer, records: list[dict], batch: int = 8) -> dict
     return {"summary": summary, "results": results}
 
 
+def memory_probe(model, items: list[dict], dtype) -> dict:
+    """One forward and backward pass on the longest training record: the peak memory."""
+    longest = max(items, key=lambda item: len(item["input_ids"]))
+    torch.cuda.empty_cache()
+    torch.cuda.reset_peak_memory_stats()
+    model.train()
+    batch = {
+        "input_ids": torch.tensor([longest["input_ids"]], device=model.device),
+        "labels": torch.tensor([longest["labels"]], device=model.device),
+    }
+    with torch.autocast(device_type="cuda", dtype=dtype):
+        loss = model(**batch).loss
+    loss.backward()
+    model.zero_grad(set_to_none=True)
+    peak = torch.cuda.max_memory_allocated() / 2**30
+    total = torch.cuda.get_device_properties(0).total_memory / 2**30
+    torch.cuda.empty_cache()
+    return {
+        "tokens": len(longest["input_ids"]),
+        "peak_gib": round(peak, 2),
+        "total_gib": round(total, 2),
+    }
+
+
 def write_report(out: Path, report: dict) -> None:
     (out / "train-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
@@ -214,8 +238,10 @@ def main() -> int:
     print(json.dumps(report["records"]), flush=True)
 
     cuda = torch.cuda.is_available()  # without CUDA only for a CPU smoke test
-    fp16 = cuda and not torch.cuda.is_bf16_supported()
-    bf16 = cuda and not fp16
+    # bfloat16 only where the GPU has it natively (compute capability 8+); torch reports
+    # it as supported on a T4 too, where it is only emulated.
+    bf16 = cuda and torch.cuda.get_device_capability(0)[0] >= 8
+    fp16 = cuda and not bf16
     dtype = torch.float16 if fp16 else torch.bfloat16 if bf16 else torch.float32
     quantization = None
     if args.load_in_4bit:
@@ -263,6 +289,21 @@ def main() -> int:
         if parameter.requires_grad:
             parameter.data = parameter.data.float()
     model.print_trainable_parameters()
+    # Checkpointing on the wrapped model as well: without it a 3B model holds every
+    # layer's activations and ran out of a T4's memory at its first step.
+    model.config.use_cache = False
+    model.base_model.model.gradient_checkpointing_enable(
+        gradient_checkpointing_kwargs={"use_reentrant": False}
+    )
+    report["precision"] = "fp16" if fp16 else "bf16" if bf16 else "fp32"
+    report["load_in_4bit"] = args.load_in_4bit
+    report["gradient_checkpointing"] = bool(
+        getattr(model.base_model.model, "is_gradient_checkpointing", False)
+    )
+    if cuda:
+        report["memory_probe"] = memory_probe(model, [item for _, item in train], dtype)
+        print("memory probe:", json.dumps(report["memory_probe"]), flush=True)
+        write_report(args.out, report)
     tokenizer.padding_side = "right"
     trainer = Trainer(
         model=model,
