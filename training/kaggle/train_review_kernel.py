@@ -356,6 +356,9 @@ def write_manifest() -> None:
 def main() -> int:
     LOGS.mkdir(parents=True, exist_ok=True)
     TMP.mkdir(parents=True, exist_ok=True)
+    # The 3B run ran out of the T4's 15 GB at its first step with 4 sequences per batch
+    # (the 151k-word output layer is large); fewer, growable blocks avoid fragmentation.
+    os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
     ok = True
     try:
         if JOB.get("size") not in BASES:
