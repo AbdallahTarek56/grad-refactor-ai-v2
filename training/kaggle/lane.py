@@ -10,7 +10,8 @@ Run with the system Python that has uv (standard library only), from the reposit
 
 Everything on Kaggle is PRIVATE: the bundle dataset and every kernel. The Kaggle CLI is
 called through `python -m uv tool run --from kaggle kaggle` with the token in
-~/.kaggle/access_token (never printed). See training/kaggle/README.md.
+~/.kaggle/access_token (never printed), or another account's token in KAGGLE_API_TOKEN
+with GRAD_KAGGLE_OWNER set to its user name. See training/kaggle/README.md.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -32,7 +34,8 @@ STAGE = RUNS / "stage"
 KERNELS = RUNS / "kernels"
 SUBMISSIONS = RUNS / "submissions.jsonl"
 STATE = HERE / "bundle-state.json"
-OWNER = "abdelrhmanadel208"
+# Another account (its token in KAGGLE_API_TOKEN) is used by naming it in GRAD_KAGGLE_OWNER.
+OWNER = os.environ.get("GRAD_KAGGLE_OWNER", "abdelrhmanadel208")
 DATASET = f"{OWNER}/grad-refactor-ai-bundle"
 ACCELERATOR = "NvidiaTeslaT4"
 KAGGLE = [sys.executable, "-m", "uv", "tool", "run", "--with", "six", "--from", "kaggle", "kaggle"]
