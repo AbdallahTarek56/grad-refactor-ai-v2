@@ -373,11 +373,24 @@
         "tests cover the relaxed acceptance of the four authored completions, the strict rejection without the flag, a dropped-parameter candidate failing the smoke test, an unchanged signature guard on other targets, and group D crediting the authored refactor (8 tests in tests/test_long_parameter_smoke.py)",
         "the targeted --case-ids selection was added for the six long-parameter cases; no rerun has been executed, so the 4/48 failures and every result table remain unchanged"
       ]
+    },
+    {
+      "id": 34,
+      "name": "e3-paired-statistics-and-cost-table",
+      "status": "code-done-run-pending",
+      "evidence": [
+        "scripts/evaluation_stats.py reads only the case-level CSV and prints per-group successes with Wilson 95% intervals (labelled descriptive for the fixed 48-case set), exact McNemar pairs and a per-group cost table (complexity/MI delta, latency, tokens)",
+        "measured tables: A 29/48, B 36/48, C 22/48, D 44/48; D vs B 8 discordant all in D's favour, exact McNemar p = 0.0078; D vs A p = 0.0001; C vs A p = 0.1185; A vs B p = 0.0156",
+        "every cost mean carries its n because rows with an unanalyzable candidate have blank AST metrics (C n=22 for complexity/MI, D n=44 after the four long-param rows); blanks are not imputed as zero",
+        "the measured mean complexity delta is negative for every group on the analyzable rows, so the earlier qualitative claim that all groups increase complexity is not repeated anywhere; D costs roughly 2x A's latency and the most tokens",
+        "docs/evaluation/protocol.md carries the generated tables, the no-old-79.5%-comparison note, the C/D pre-E1/E2 caveat and the c6c810 (CRLF manifest) vs e5b782 (LF repository) hash distinction",
+        "tests/test_evaluation_stats.py pins the measured p-value, the 44/48 Wilson bounds, the paired counts, blank-metric sample sizes and the missing-group case (5 tests); no rerun and no result table has changed"
+      ]
     }
   ],
   "checks": {
     "doctor": "pass (toolchain, bundle fresh, SQLite integrity ok)",
-    "pytest": "133 passed",
+    "pytest": "139 passed",
     "ruff": "check + format pass",
     "check_docs": "pass",
     "check_contract": "7 models, no drift",
@@ -395,6 +408,7 @@
     "adapter_sha256": "42ae18e5eb26976143077051824e97719222103d4352ca70a24ef1089bb8405f",
     "evaluation_csv": "experiments/dataset_test_finetuned_results.csv",
     "evaluation_summary": "experiments/dataset_test_finetuned_summary.json",
+    "evaluation_stats": "scripts/evaluation_stats.py (paired statistics + cost table from the case-level CSV)",
     "mock_evaluation_csv": "experiments/dataset_test_results.csv",
     "mock_evaluation_summary": "experiments/dataset_test_summary.json",
     "ui_dist": "frontend/dist (Vite build of frontend/, served at /)",
@@ -409,5 +423,5 @@
     "Second-machine verification: a fresh shallow clone of fork/feat/v2-accuracy-upgrade on this machine passed the test/docs/contract/dataset/release gates; running verify_release.py on a genuinely different machine is still pending",
     "Kaggle API token rotation is an operational follow-up; no token value is stored in this repository"
   ],
-  "next_action": "Rotate the exposed Kaggle token in Kaggle Settings, collect human ratings in experiments/review/score_sheet.csv then run aggregate_blind_review.py, and run scripts/verify_release.py on the second machine for thesis delivery."
+  "next_action": "Wait for the Kaggle e1e2-check kernel (targeted 8 cases x A/B/C/D) to finish, download e1e2_check.json plus the CSV, and only then decide the full rerun; rotate the exposed Kaggle token in Kaggle Settings; collect human ratings in experiments/review/score_sheet.csv then run aggregate_blind_review.py; run scripts/verify_release.py on the second machine for thesis delivery."
 }

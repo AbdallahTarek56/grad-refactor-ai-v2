@@ -1,7 +1,7 @@
 # Pending edits — accuracy-review follow-up (2026-11-12)
 
-**Status: E1 and E2 applied at code/test level; reruns pending.** E1 and E2 are on
-`feat/v2-accuracy-upgrade` (steps 32–33 in `execution-state.json`); E3–E5 are still saved, not
+**Status: E1–E3 applied at code/test level; reruns pending.** E1–E3 are on
+`feat/v2-accuracy-upgrade` (steps 32–34 in `execution-state.json`); E4–E5 are still saved, not
 applied. No dataset, manifest or Kaggle run has been changed for this file.
 
 Sprint 1 (canonical Ollama prompt, `local_lora` adapter wiring, retry context/EOS forwarding) is a
@@ -93,6 +93,15 @@ the dropped-parameter failure and the unchanged guard elsewhere. The rerun itsel
   C/D MI improvement is near zero.
 - Document the dataset hash distinction honestly: training manifest `c6c810...` (CRLF variant) vs
   repository `e5b782...` (LF); contents are identical. Never hand-edit the manifest.
+
+**Applied (script + tests + docs):** `scripts/evaluation_stats.py` reads only the case-level CSV and
+prints the success table with Wilson intervals, the exact McNemar pairs and a per-group cost table
+(complexity/MI delta, latency, tokens), each mean carrying its `n`. `tests/test_evaluation_stats.py`
+pins the measured `D vs B` p-value `0.0078`, the Wilson bounds for 44/48, the paired counts, the
+blank-metric handling and the missing-group case. `docs/evaluation/protocol.md` carries the generated
+tables and the hypothesis-free reading. One correction to the plan above: the measured mean complexity
+delta is negative (a small reduction) for every group on the analyzable rows, so no document claims a
+complexity increase. The C/D rows still predate the E1/E2 rerun.
 
 ## E4 — Release and documentation
 
