@@ -1,0 +1,36 @@
+{
+  "cases": [
+    "long-parameter-list-test-01",
+    "long-parameter-list-test-02",
+    "long-parameter-list-test-03",
+    "long-parameter-list-test-04",
+    "long-parameter-list-clean-test-01",
+    "long-parameter-list-clean-test-02",
+    "long-function-test-01",
+    "deep-nesting-test-01"
+  ],
+  "rows": 32,
+  "provider_unavailable": 0,
+  "per_group": {
+    "Group-A-Baseline": {
+      "cases": 8,
+      "refactor_success": 4,
+      "tests_passed": 4
+    },
+    "Group-B-MultiAgent": {
+      "cases": 8,
+      "refactor_success": 3,
+      "tests_passed": 3
+    },
+    "Group-C-FineTunedSingle": {
+      "cases": 8,
+      "refactor_success": 7,
+      "tests_passed": 7
+    },
+    "Group-D-FineTunedMultiAgent": {
+      "cases": 8,
+      "refactor_success": 8,
+      "tests_passed": 8
+    }
+  }
+}

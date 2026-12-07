@@ -1,0 +1,116 @@
+case_id,source_group,group,refactoring_type,variant,expected_rule,status,failure_type,error,syntax_valid,preserved_symbols,smell_rule_resolved,refactor_success,tests_available,tests_passed,execution_pass_at_1,review_verdict,is_accepted,duration_ms,retries_used,prompt_tokens,completion_tokens,total_tokens,loc_before,loc_after,loc_delta,codebleu_score,ast_similarity_score,mi_before,mi_after,mi_delta,complexity_before,complexity_after,complexity_reduction_pct,model,candidates_generated,selected_candidate,original_code,refactored_code
+long-parameter-list-test-01,authored-long-parameter-list-test,Group-A-Baseline,long-parameter-list,findings,long-parameter-list,executed,,,True,True,False,False,True,False,False,rejected,False,33166.65,0,298,82,380,9,11,2,0.3428,0.4681,65.29,62.1,-3.19,1,2,-100.0,Qwen/Qwen2.5-Coder-3B-Instruct,3,0,"def create_report_long_parameter_list_25(title, author, date, category, priority, tags):
+    return {
+        'title': title,
+        'author': author,
+        'date': date,
+        'category': category,
+        'priority': priority,
+        'tags': tags,
+    }
+","class ReportData:
+    def __init__(self, title, author, date, category, priority, tags):
+        self.title = title
+        self.author = author
+        self.date = date
+        self.category = category
+        self.priority = priority
+        self.tags = tags
+
+def create_report_long_parameter_list_25(data: ReportData) -> dict:
+    return data.__dict__
+"
+long-parameter-list-test-01,authored-long-parameter-list-test,Group-B-MultiAgent,long-parameter-list,findings,long-parameter-list,executed,,,True,True,False,False,True,False,False,rejected,False,37455.58,1,342,117,459,9,18,9,0.3801,0.3761,65.29,55.99,-9.3,1,2,-100.0,Qwen/Qwen2.5-Coder-3B-Instruct,3,1,"def create_report_long_parameter_list_25(title, author, date, category, priority, tags):
+    return {
+        'title': title,
+        'author': author,
+        'date': date,
+        'category': category,
+        'priority': priority,
+        'tags': tags,
+    }
+","class ReportParameters:
+    def __init__(self, title, author, date, category, priority, tags):
+        self.title = title
+        self.author = author
+        self.date = date
+        self.category = category
+        self.priority = priority
+        self.tags = tags
+
+def create_report_long_parameter_list_25(params):
+    return {
+        'title': params.title,
+        'author': params.author,
+        'date': params.date,
+        'category': params.category,
+        'priority': params.priority,
+        'tags': params.tags,
+    }
+"
+long-parameter-list-test-01,authored-long-parameter-list-test,Group-C-FineTunedSingle,long-parameter-list,findings,long-parameter-list,executed,,,True,True,True,True,True,True,True,uncertain,False,42454.71,0,298,129,427,9,23,14,0.2023,0.3462,65.29,55.99,-9.3,1,1,0.0,Qwen/Qwen2.5-Coder-3B-Instruct,3,0,"def create_report_long_parameter_list_25(title, author, date, category, priority, tags):
+    return {
+        'title': title,
+        'author': author,
+        'date': date,
+        'category': category,
+        'priority': priority,
+        'tags': tags,
+    }
+","from dataclasses import dataclass
+
+
+@dataclass
+class ReportRequest_long_parameter_list_25:
+    title: str
+    author: str
+    date: str
+    category: str
+    priority: int
+    tags: list
+
+
+def create_report_long_parameter_list_25(request: ReportRequest_long_parameter_list_25):
+    """"""Build the payload from a cohesive request object.""""""
+    return {
+        'title': request.title,
+        'author': request.author,
+        'date': request.date,
+        'category': request.category,
+        'priority': request.priority,
+        'tags': request.tags,
+    }
+"
+long-parameter-list-test-01,authored-long-parameter-list-test,Group-D-FineTunedMultiAgent,long-parameter-list,findings,long-parameter-list,executed,,,True,True,True,True,True,True,True,uncertain,False,39263.85,0,298,129,427,9,23,14,0.2023,0.3462,65.29,55.99,-9.3,1,1,0.0,Qwen/Qwen2.5-Coder-3B-Instruct,3,0,"def create_report_long_parameter_list_25(title, author, date, category, priority, tags):
+    return {
+        'title': title,
+        'author': author,
+        'date': date,
+        'category': category,
+        'priority': priority,
+        'tags': tags,
+    }
+","from dataclasses import dataclass
+
+
+@dataclass
+class ReportRequest_long_parameter_list_25:
+    title: str
+    author: str
+    date: str
+    category: str
+    priority: int
+    tags: list
+
+
+def create_report_long_parameter_list_25(request: ReportRequest_long_parameter_list_25):
+    """"""Build the payload from one cohesive request object.""""""
+    return {
+        'title': request.title,
+        'author': request.author,
+        'date': request.date,
+        'category': request.category,
+        'priority': request.priority,
+        'tags': request.tags,
+    }
+"

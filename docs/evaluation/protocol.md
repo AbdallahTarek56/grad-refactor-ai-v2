@@ -88,6 +88,34 @@ adapter_path="runs/lora-first/adapter")` حسب مخرج التدريب في `co
 `python scripts/export_long_parameter_smoke_tests.py --check` يفشل عند أي انحراف عن
 `data/curated.jsonl`. لا تُنشر أرقام جديدة لهذا النوع قبل إعادة التشغيل الفعلية.
 
+## فحص E1/E2 المستهدف (2026-12-07)
+
+شُغّل الـkernel `abdallahtarek123/grad-refactor-ai-e1-e2-check` على 8 حالات مختارة من اختبار
+الـ48 (ليست عينة عشوائية): أربع حالات findings لـ`long-parameter-list`، وحالتا clean control
+له، وحالة `long-function` وحالة `deep-nesting`. النتيجة 32 صفًا، صفر `provider_unavailable`:
+
+| Group | Success | Findings | Clean | Long-param findings |
+|---|---|---|---|---|
+| A | 4/8 | 2/6 | 2/2 | 0/4 |
+| B | 3/8 | 1/6 | 2/2 | 0/4 |
+| C | 7/8 | 5/6 | 2/2 | 3/4 |
+| D | 8/8 | 6/6 | 2/2 | 4/4 |
+
+- E2 يعمل: D اجتاز الأربع حالات بالكامل، وC ثلاثًا منها، بينما A وB صفر. الحالات المقبولة في
+  C/D سُجلت `review_verdict=uncertain` مع `tests_passed=true`، وهذا متسق مع تعريف
+  `refactor_success` لا مع معنى «approved».
+- E1 ظاهر في هذه العينة: C وصل إلى 5/6 findings بعد تمرير نفس `analysis.findings` التي يراها A.
+- **تحذير التقلب:** الحالة `long-parameter-list-test-01` نجحت عند C في تشغيل الـpilot وفشلت في
+  التشغيل المستهدف (اختير مرشح رقم 2 وفشل في smoke test). التوليد يستخدم
+  `candidate_temperature=0.7` بدون seed ثابت، لذا نتيجة حالة واحدة بين تشغيلين ليست مستقرة.
+- D استخدم retry واحدًا في `long-function-test-01`: `execution_pass_at_1=0.875` على هذه
+  العينة بينما `refactor_success=8/8` بعد الـretry. لا يُقرأ هذا كـpass@1.
+- هذه أرقام فحص موجّه فقط؛ جداول الـ48 تبقى كما هي حتى ينتهي التشغيل الكامل
+  `abdallahtarek123/grad-refactor-ai-eval-e1e2-full`.
+
+الأدلة: `experiments/e1e2_check.json`، `experiments/e1e2_targeted_results.csv`،
+`experiments/e1e2_targeted_summary.json`، وملفات الـpilot المجاورة.
+
 ## الإحصاء المقترن
 
 `python scripts/evaluation_stats.py` يقرأ ملف CSV للحالات فقط، ولا يقدّر أي رقم لم ينتجه التشغيل.

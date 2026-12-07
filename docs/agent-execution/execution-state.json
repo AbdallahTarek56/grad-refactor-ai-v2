@@ -386,6 +386,19 @@
         "docs/evaluation/protocol.md carries the generated tables, the no-old-79.5%-comparison note, the C/D pre-E1/E2 caveat and the c6c810 (CRLF manifest) vs e5b782 (LF repository) hash distinction",
         "tests/test_evaluation_stats.py pins the measured p-value, the 44/48 Wilson bounds, the paired counts, blank-metric sample sizes and the missing-group case (5 tests); no rerun and no result table has changed"
       ]
+    },
+    {
+      "id": 35,
+      "name": "e1e2-targeted-gpu-check",
+      "status": "done-full-rerun-pending",
+      "evidence": [
+        "Kaggle kernel abdallahtarek123/grad-refactor-ai-e1-e2-check ran 8 selected cases (all 6 long-parameter cases plus long-function-test-01 and deep-nesting-test-01) x A/B/C/D on the fp16 adapter: 32 rows, 0 provider_unavailable",
+        "result: A 4/8 (findings 2/6), B 3/8 (1/6), C 7/8 (5/6), D 8/8 (6/6); long-parameter findings: A 0/4, B 0/4, C 3/4, D 4/4, so E2 resolves the four measured long-param rows for D and three for C",
+        "E1 is visible in C's move to 5/6 findings on the same sample; accepted C/D long-param rows carry review_verdict=uncertain with tests_passed=true, consistent with the refactor_success definition rather than approval",
+        "long-parameter-list-test-01 passed for C in the one-case pilot and failed in the targeted run (candidate 2 failed the smoke test): generation uses candidate_temperature=0.7 without a fixed seed, so a single-case result is not stable across runs",
+        "D used one retry on long-function-test-01, so execution_pass_at_1 is 7/8 on the sample while refactor_success is 8/8; the two are not interchangeable",
+        "these are targeted rows only; the 48-case tables remain the old measured run until abdallahtarek123/grad-refactor-ai-eval-e1e2-full finishes"
+      ]
     }
   ],
   "checks": {
@@ -409,6 +422,8 @@
     "evaluation_csv": "experiments/dataset_test_finetuned_results.csv",
     "evaluation_summary": "experiments/dataset_test_finetuned_summary.json",
     "evaluation_stats": "scripts/evaluation_stats.py (paired statistics + cost table from the case-level CSV)",
+    "e1e2_targeted_check": "experiments/e1e2_check.json + experiments/e1e2_targeted_results.csv (8 cases x A/B/C/D, 32 rows, 0 provider_unavailable)",
+    "e1e2_full_rerun": "Kaggle kernel abdallahtarek123/grad-refactor-ai-eval-e1e2-full (48 cases x A/B/C/D; results land after it finishes)",
     "mock_evaluation_csv": "experiments/dataset_test_results.csv",
     "mock_evaluation_summary": "experiments/dataset_test_summary.json",
     "ui_dist": "frontend/dist (Vite build of frontend/, served at /)",
@@ -417,11 +432,12 @@
     "accuracy_report_pdf": "docs/report/Grad_Refactor_AI_Accuracy_Report.pdf"
   },
   "blockers": [
+    "PR #35 is not mergeable: upstream main advanced by 17 commits after the branch point (src/refactor_ai/project/*, test4 split, review training, Kaggle lane) while this branch replaces that tree with the v2 workspace. No merge was performed; the team must choose replacement or integration.",
     "4-bit QLoRA remains unproven in the Kaggle image (completed training/evaluation used native fp16 LoRA)",
     "Local environment: .venv has only a lib64 symlink and no Scripts; uv run fails with 'Access is denied' on .venv/lib64. Gates run with system Python 3.11.9.",
     "Blind human review: 4-candidate packet regenerated under experiments/review/, awaiting human ratings in score_sheet.csv",
     "Second-machine verification: a fresh shallow clone of fork/feat/v2-accuracy-upgrade on this machine passed the test/docs/contract/dataset/release gates; running verify_release.py on a genuinely different machine is still pending",
     "Kaggle API token rotation is an operational follow-up; no token value is stored in this repository"
   ],
-  "next_action": "Wait for the Kaggle e1e2-check kernel (targeted 8 cases x A/B/C/D) to finish, download e1e2_check.json plus the CSV, and only then decide the full rerun; rotate the exposed Kaggle token in Kaggle Settings; collect human ratings in experiments/review/score_sheet.csv then run aggregate_blind_review.py; run scripts/verify_release.py on the second machine for thesis delivery."
+  "next_action": "Wait for the Kaggle grad-refactor-ai-eval-e1e2-full kernel (48 cases x A/B/C/D) to finish, download its CSV/summary, and update the A-D tables only from that measured output; rotate the exposed Kaggle token in Kaggle Settings; collect human ratings in experiments/review/score_sheet.csv then run aggregate_blind_review.py; run scripts/verify_release.py on the second machine for thesis delivery."
 }

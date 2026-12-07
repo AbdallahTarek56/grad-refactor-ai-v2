@@ -1,16 +1,16 @@
 {
   "version": "0.1.0",
-  "generated_at": "2026-12-07T15:05:06Z",
-  "aggregate_sha256": "af2e0ed228db51a06d35986f6ed96ca5c6e1d61b518a89476eeecb71b30fe097",
-  "artifact_count": 113,
+  "generated_at": "2026-12-07T15:46:14Z",
+  "aggregate_sha256": "1b09bd1abe97ac66339eeaafd00cab290ca494340c32cd2115ac34c9e0db0139",
+  "artifact_count": 118,
   "groups": {
     "dataset": {
       "artifact_count": 2,
       "aggregate_sha256": "7106463a31ae10eeec419f3966f032be60c96e54b6ad5afe88143f49e072ef29"
     },
     "experiments": {
-      "artifact_count": 7,
-      "aggregate_sha256": "d1674f6968e10ae612f0b6a5f3d1dfb43ab495d9cb8c0c5304d71f2b12ea50f2"
+      "artifact_count": 12,
+      "aggregate_sha256": "7028391c9bcf80c795c3ead445ed3ab46b67298079c40e47f91abb6836b7e7a8"
     },
     "frontend_dist": {
       "artifact_count": 104,
@@ -53,6 +53,36 @@
       "group": "experiments",
       "bytes": 3239,
       "sha256": "9ec8f596dc6901f2905856199ef9c8f7fdb3c7f22f8a5f588dd85841954bc6b4"
+    },
+    {
+      "path": "experiments/e1e2_check.json",
+      "group": "experiments",
+      "bytes": 799,
+      "sha256": "6f1b28401b1f6b254abd1e405504e42cd91b95d6578ed4931a9780a7c518e292"
+    },
+    {
+      "path": "experiments/e1e2_pilot_results.csv",
+      "group": "experiments",
+      "bytes": 4838,
+      "sha256": "c46fef92f2116d3aeab2996c9eb8a793a0c0b81f6b6ea8f404758934a3a930ea"
+    },
+    {
+      "path": "experiments/e1e2_pilot_summary.json",
+      "group": "experiments",
+      "bytes": 3225,
+      "sha256": "6a4179a8bf728115b09af1e7c36a88e8f322ebe7d897147cc94aca348159ab5c"
+    },
+    {
+      "path": "experiments/e1e2_targeted_results.csv",
+      "group": "experiments",
+      "bytes": 39724,
+      "sha256": "51564fa44226ad0db58186f5b7228c29d177f684e2db9f5f62df2ff31da74d66"
+    },
+    {
+      "path": "experiments/e1e2_targeted_summary.json",
+      "group": "experiments",
+      "bytes": 3257,
+      "sha256": "f049390f424be60f00d0ab69d626ba9183f779cac8d506485e8c528d77af4fbd"
     },
     {
       "path": "experiments/evaluation_results.csv",
