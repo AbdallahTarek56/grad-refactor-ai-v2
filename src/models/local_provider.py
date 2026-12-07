@@ -317,7 +317,16 @@ class LocalModelProvider(BaseModelProvider):
                 generated_text = generated_text[len(prompt) :]
             candidates.append(extract_refactored_code(generated_text))
 
-        best, selected_index, candidate_scores = select_best_candidate(code, candidates, findings)
+        # Only the long-parameter-list target may trade a long parameter list
+        # for a request object; the harness sets this flag from the dataset
+        # label, never from the candidate itself (E2, NFR06).
+        allow_signature_changes = bool(options.get("allow_signature_changes", False))
+        best, selected_index, candidate_scores = select_best_candidate(
+            code,
+            candidates,
+            findings,
+            allow_signature_changes=allow_signature_changes,
+        )
 
         prompt_ids = self._tokenizer(prompt, add_special_tokens=False)["input_ids"]
         completion_ids = self._tokenizer(best, add_special_tokens=False)["input_ids"]
@@ -334,6 +343,7 @@ class LocalModelProvider(BaseModelProvider):
             "selected_candidate": selected_index,
             "candidate_scores": candidate_scores,
             "num_candidates": candidates_requested,
+            "allow_signature_changes": allow_signature_changes,
             "quantized_4bit": self.load_in_4bit,
         }
         return best, metadata

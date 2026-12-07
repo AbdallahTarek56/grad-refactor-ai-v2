@@ -1,8 +1,8 @@
 # Pending edits — accuracy-review follow-up (2026-11-12)
 
-**Status: partially applied.** E1 code and its regression test are on
-`feat/v2-accuracy-upgrade` (step 32 in `execution-state.json`); E2–E5 are still saved, not applied.
-No dataset, manifest or Kaggle run has been changed for this file.
+**Status: E1 and E2 applied at code/test level; reruns pending.** E1 and E2 are on
+`feat/v2-accuracy-upgrade` (steps 32–33 in `execution-state.json`); E3–E5 are still saved, not
+applied. No dataset, manifest or Kaggle run has been changed for this file.
 
 Sprint 1 (canonical Ollama prompt, `local_lora` adapter wiring, retry context/EOS forwarding) is a
 separate, applied change recorded as step 31 in `execution-state.json`; it does not resolve E1–E5.
@@ -70,6 +70,15 @@ and `load_dataset_cases` passes `test_code=None`, so the authored smoke test nev
     any 48/48 claim.
 - **Risk:** never disable signature checks globally; that weakens the review guard and can inflate
   other refactoring types.
+
+**Applied (code + test):** `score_candidate`/`select_best_candidate` and `ReviewAgent.review` take
+`allow_signature_changes`, `_generate_hf` forwards `options["allow_signature_changes"]`, and the
+harness sets it in all four groups (including the D retry) only when the dataset label is
+`long-parameter-list`. `scripts/export_long_parameter_smoke_tests.py` writes the 28 authored smoke
+tests to `data/long_parameter_smoke_tests.json` (dataset sha256 `e5b782...`); `load_dataset_cases`
+attaches them to the four test findings cases and fails closed when one is missing. `--case-ids`
+was added for the targeted six-case rerun. Tests cover the relaxed acceptance, the strict rejection,
+the dropped-parameter failure and the unchanged guard elsewhere. The rerun itself remains open.
 
 ## E3 — Statistics and report corrections
 

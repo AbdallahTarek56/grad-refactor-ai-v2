@@ -71,6 +71,23 @@ adapter_path="runs/lora-first/adapter")` حسب مخرج التدريب في `co
 الاختبارات المعزولة تعمل بعد الاختيار فقط وعلى المرشح الفائز، وتُسجل `candidates_generated`
 و`selected_candidate` في CSV. عند تعذر توليد أكثر من مرشح (مزود حتمي) تبقى القيمة 1.
 
+## استثناء التوقيع الوحيد: `long-parameter-list`
+
+هدف `long-parameter-list` المقصود هو استبدال قائمة معاملات طويلة بكائن طلب واحد
+(`@dataclass`)، أي أن تغيير التوقيع هو الإصلاح نفسه. لذلك، ولهذا النوع وحده:
+
+- يمرَّر `allow_signature_changes=True` من تسمية السجل في `data/curated.jsonl`، لا من ناتج
+  النموذج (NFR06)؛
+- لا يعاقب `score_candidate` تغيير التوقيع بالدرجة غير الصالحة، لكنه يظل يسجل
+  `signature_violations` في الأدلة؛
+- لا يرفض `ReviewAgent` التوقيع مبكرًا، لكنه يشغّل اختبار الدخان المؤلف من
+  `data/long_parameter_smoke_tests.json` ويفشل مغلقًا إن غاب؛
+- كل الأنواع الأخرى تحتفظ بالحارس الأصلي.
+
+الملف مولَّد حتميًا من نفس قوالب `scripts/generate_curated_dataset.py`، و
+`python scripts/export_long_parameter_smoke_tests.py --check` يفشل عند أي انحراف عن
+`data/curated.jsonl`. لا تُنشر أرقام جديدة لهذا النوع قبل إعادة التشغيل الفعلية.
+
 ## تحميل المزود وتوقيت التوليد
 
 على عتاد CUDA الحقيقي يُحمَّل الموديل مرة واحدة لكل مزود (أساسي ومخصص) ويُعاد استخدامه في كل

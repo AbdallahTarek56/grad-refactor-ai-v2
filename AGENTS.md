@@ -38,7 +38,8 @@ src/evaluation/ comparison harness
 src/refactor_ai backward-compatible package entry
 tests/          unit, integration, sandbox, API, dataset, report/middleware/review/release tests
 scripts/        doctor, check_docs, validate_dataset, generate_curated_dataset,
-                prepare_blind_review, aggregate_blind_review, make_release, verify_release
+                export_long_parameter_smoke_tests, prepare_blind_review,
+                aggregate_blind_review, make_release, verify_release
 training/       QLoRA training script + requirements
 configs/        training configuration example
 frontend/       React 19 + TypeScript + Vite + Tailwind v4 web UI (built to frontend/dist, served at /)

@@ -9,12 +9,13 @@ __pycache__/
 !.env.example
 # Local run database (history + user-submitted code stays local).
 runs.sqlite3*
-# Generated/raw data stays local, but the authored curated dataset and its
-# manifest are deliverables and are tracked (validated by CI, hashed by
-# RELEASE_MANIFEST.json).
+# Generated/raw data stays local, but the authored curated dataset, its
+# manifest and the long-parameter smoke-test export are deliverables and are
+# tracked (validated by CI, hashed by RELEASE_MANIFEST.json).
 data/*
 !data/curated.jsonl
 !data/manifest.json
+!data/long_parameter_smoke_tests.json
 # Root-only runtime directories: src/models is source code and must be tracked.
 /models/
 /runs/

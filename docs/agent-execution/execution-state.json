@@ -360,15 +360,28 @@
         "tests/test_evaluation.py::test_group_c_receives_the_same_findings_as_group_a records the findings handed to A and C and asserts both lists are equal and non-empty; the test fails against the pre-E1 harness with 36 missing findings and passes after the change",
         "the 48-case Group C rerun has NOT been executed, so no new C score is recorded; the existing 0.4583 stays labelled as measured under the old no-op arm"
       ]
+    },
+    {
+      "id": 33,
+      "name": "e2-long-parameter-signature-exception",
+      "status": "code-done-run-pending",
+      "evidence": [
+        "only the dataset-labelled long-parameter-list target may change a signature: score_candidate/select_best_candidate and ReviewAgent.review take allow_signature_changes, still record signature_violations in the evidence, and keep every other check (syntax, symbols, finding resolution, complexity/MI, new-rule penalty) unchanged",
+        "LocalModelProvider._generate_hf reads options['allow_signature_changes'] and forwards it to select_best_candidate, recording the flag in metadata; the harness sets it in groups A/B/C/D including the D retry, only from case.refactoring_type, never from model output (NFR06)",
+        "scripts/export_long_parameter_smoke_tests.py regenerates the templates, asserts prompt and completion equality against data/curated.jsonl, and writes 28 authored smoke tests to data/long_parameter_smoke_tests.json (dataset sha256 e5b782...); --check fails on drift and is now part of the dataset task",
+        "load_dataset_cases attaches the smoke test to the four long-parameter test findings cases, leaves the two clean controls without test_code, and fails closed if a findings case has no test",
+        "tests cover the relaxed acceptance of the four authored completions, the strict rejection without the flag, a dropped-parameter candidate failing the smoke test, an unchanged signature guard on other targets, and group D crediting the authored refactor (8 tests in tests/test_long_parameter_smoke.py)",
+        "the targeted --case-ids selection was added for the six long-parameter cases; no rerun has been executed, so the 4/48 failures and every result table remain unchanged"
+      ]
     }
   ],
   "checks": {
     "doctor": "pass (toolchain, bundle fresh, SQLite integrity ok)",
-    "pytest": "126 passed",
+    "pytest": "133 passed",
     "ruff": "check + format pass",
     "check_docs": "pass",
     "check_contract": "7 models, no drift",
-    "validate_dataset": "416 records, 320/48/48, 224 findings + 192 clean controls",
+    "validate_dataset": "416 records, 320/48/48, 224 findings + 192 clean controls; long-parameter smoke export matches (28 tests)",
     "audit_tokens": "exact tokenizer on Kaggle: pass, max 1623 < 2048, 416 records, over_limit empty",
     "frontend": "npm run verify (eslint + tsc --noEmit + 38 vitest + production build) pass",
     "smoke": "8 checks pass",
@@ -377,6 +390,7 @@
   "artifacts": {
     "dataset_sha256": "e5b782bf584b331cfe11daeca2356041fcd79de3db61f5f4205ba50c73805756",
     "split_manifest": "data/manifest.json",
+    "long_parameter_smoke_tests": "data/long_parameter_smoke_tests.json (28 authored request-object tests)",
     "adapter_path": "runs/lora-fp16/adapter",
     "adapter_sha256": "42ae18e5eb26976143077051824e97719222103d4352ca70a24ef1089bb8405f",
     "evaluation_csv": "experiments/dataset_test_finetuned_results.csv",

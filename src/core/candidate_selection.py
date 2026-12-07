@@ -34,8 +34,16 @@ def score_candidate(
     original_code: str,
     candidate_code: str,
     findings: list[Any] | None = None,
+    allow_signature_changes: bool = False,
 ) -> dict[str, Any]:
-    """Return a deterministic score and the evidence behind it."""
+    """Return a deterministic score and the evidence behind it.
+
+    ``allow_signature_changes`` exists only for the ``long-parameter-list``
+    target, whose trained completion intentionally replaces a long parameter
+    list with a request object. The caller declares the exception explicitly;
+    it is never inferred from model output (NFR06). Syntax validity, symbol
+    preservation, finding resolution and the metric terms stay enforced.
+    """
     before = analyze(original_code)
     after = analyze(candidate_code)
 
@@ -78,13 +86,14 @@ def score_candidate(
 
     new_rules = after_rules - before_rules
     length_ratio = len(candidate_code) / max(len(original_code), 1)
+    signature_compatible = not signature_violations or allow_signature_changes
 
     score = 0.0
     if after.syntax_valid:
         score += 100.0
     if preserved_symbols:
         score += 100.0
-    if not signature_violations:
+    if signature_compatible:
         score += 100.0
     score += 200.0 * resolution_ratio
     score += max(-50.0, min(50.0, complexity_reduction_pct))
@@ -92,13 +101,15 @@ def score_candidate(
     score -= 25.0 * len(new_rules)
     score -= 20.0 * abs(1.0 - length_ratio)
 
-    if not after.syntax_valid or not preserved_symbols or signature_violations:
+    if not after.syntax_valid or not preserved_symbols or not signature_compatible:
         score += _INVALID_SCORE
 
     return {
         "score": round(score, 4),
         "syntax_valid": bool(after.syntax_valid),
         "preserved_symbols": preserved_symbols,
+        "signature_compatible": signature_compatible,
+        "signature_changes_allowed": allow_signature_changes,
         "signature_violations": signature_violations,
         "missing_symbols": missing_symbols,
         "requested_rules": sorted(requested_rules),
@@ -122,12 +133,21 @@ def select_best_candidate(
     original_code: str,
     candidates: list[str],
     findings: list[Any] | None = None,
+    allow_signature_changes: bool = False,
 ) -> tuple[str, int, list[dict[str, Any]]]:
     """Pick the highest-scoring candidate; ties go to the earliest sample."""
     if not candidates:
         return "", -1, []
 
-    scores = [score_candidate(original_code, candidate, findings) for candidate in candidates]
+    scores = [
+        score_candidate(
+            original_code,
+            candidate,
+            findings,
+            allow_signature_changes=allow_signature_changes,
+        )
+        for candidate in candidates
+    ]
     best_index = max(
         range(len(candidates)),
         key=lambda index: (scores[index]["score"], -index),

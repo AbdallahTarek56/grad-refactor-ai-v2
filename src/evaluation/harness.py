@@ -80,13 +80,31 @@ class BenchmarkCase:
         self.variant = variant
 
 
+LONG_PARAMETER_TYPE = "long-parameter-list"
+
+
+def _load_long_parameter_smoke_tests(dataset_path: Path) -> tuple[Path, dict[str, str]]:
+    """Read the sibling ``long_parameter_smoke_tests.json`` export, if present."""
+    smoke_path = dataset_path.parent / "long_parameter_smoke_tests.json"
+    if not smoke_path.is_file():
+        return smoke_path, {}
+    payload = json.loads(smoke_path.read_text(encoding="utf-8"))
+    tests = payload.get("tests") or {}
+    return smoke_path, {str(key): str(value) for key, value in tests.items()}
+
+
 def load_dataset_cases(dataset_path: Path | str, split: str = "test") -> list["BenchmarkCase"]:
     """Load curated-dataset records for one split as benchmark cases.
 
-    Test code is intentionally omitted: the Review Agent auto-synthesizes
-    golden-baseline equivalence tests against the original module instead.
+    Test code is omitted for the golden-baseline auto-synthesized tests, with
+    one exception: the ``long-parameter-list`` findings cases run the authored
+    request-object smoke test exported to ``long_parameter_smoke_tests.json``
+    (E2). A findings case without that test fails closed instead of silently
+    grading against the auto-synthesized baseline, which cannot express the
+    intended new API.
     """
     path = Path(dataset_path)
+    smoke_path, smoke_tests = _load_long_parameter_smoke_tests(path)
     cases: list[BenchmarkCase] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -94,13 +112,25 @@ def load_dataset_cases(dataset_path: Path | str, split: str = "test") -> list["B
         row = json.loads(line)
         if row.get("split") != split:
             continue
+        refactoring_type = str(row.get("refactoring_type") or "general")
+        is_long_parameter_findings = refactoring_type == LONG_PARAMETER_TYPE and bool(
+            row.get("smell_rule")
+        )
+        test_code = None
+        if is_long_parameter_findings:
+            test_code = smoke_tests.get(str(row["id"]))
+            if not test_code:
+                raise ValueError(
+                    f"{row['id']}: long-parameter findings case has no authored smoke "
+                    f"test in {smoke_path}"
+                )
         cases.append(
             BenchmarkCase(
                 case_id=str(row["id"]),
                 source_group=str(row["source_group"]),
                 original_code=str(row["prompt"]),
-                test_code=None,
-                refactoring_type=str(row.get("refactoring_type") or "general"),
+                test_code=test_code,
+                refactoring_type=refactoring_type,
                 # Only an explicit smell_rule creates a resolution target. Clean
                 # controls have `smell_rule: null`; falling back to
                 # refactoring_type would incorrectly demand a refactor there.
@@ -191,6 +221,20 @@ DEFAULT_BENCHMARK_CASES: list[BenchmarkCase] = [
         ),
     ),
 ]
+
+
+# Only this target's intended refactor changes a public signature: a long
+# parameter list becomes one cohesive request object (E2). The exception is
+# declared by the dataset label, never inferred from candidate output (NFR06).
+SIGNATURE_CHANGING_TYPES = frozenset({LONG_PARAMETER_TYPE})
+
+
+def _allows_signature_changes(case: BenchmarkCase) -> bool:
+    return case.refactoring_type in SIGNATURE_CHANGING_TYPES
+
+
+def _generation_options(case: BenchmarkCase) -> dict[str, Any]:
+    return {"allow_signature_changes": True} if _allows_signature_changes(case) else {}
 
 
 class EvaluationHarness:
@@ -296,13 +340,16 @@ class EvaluationHarness:
             # acceptance rate measures doing nothing (NFR06).
             analysis = await AnalysisAgent().analyze(case.original_code)
             refactored, meta = await provider.generate_refactoring(
-                case.original_code, analysis.findings
+                case.original_code, analysis.findings, options=_generation_options(case)
             )
             duration_ms = (time.perf_counter() - t0) * 1000
 
             review_agent = ReviewAgent(self.runner)
             verif, _diff, _auto_tests = review_agent.review(
-                case.original_code, refactored, case.test_code
+                case.original_code,
+                refactored,
+                case.test_code,
+                allow_signature_changes=_allows_signature_changes(case),
             )
             pass_at_1 = verif.tests_passed if verif.tests_available else None
             return self._build_case_record(
@@ -324,9 +371,14 @@ class EvaluationHarness:
             t0 = time.perf_counter()
             analysis = await analysis_agent.analyze(case.original_code)
 
-            refactored, meta = await refactor_agent.refactor(case.original_code, analysis.findings)
+            refactored, meta = await refactor_agent.refactor(
+                case.original_code, analysis.findings, options=_generation_options(case)
+            )
             verif, _diff, _auto_tests = review_agent.review(
-                case.original_code, refactored, case.test_code
+                case.original_code,
+                refactored,
+                case.test_code,
+                allow_signature_changes=_allows_signature_changes(case),
             )
             pass_at_1 = verif.tests_passed if verif.tests_available else None
             retries = 0
@@ -339,10 +391,16 @@ class EvaluationHarness:
                     f"Failed review: {verif.review_notes}. Fix syntax and keep symbols."
                 )
                 refactored, meta = await refactor_agent.refactor(
-                    case.original_code, analysis.findings, retry_feedback=retry_feedback
+                    case.original_code,
+                    analysis.findings,
+                    retry_feedback=retry_feedback,
+                    options=_generation_options(case),
                 )
                 verif, _diff, _auto_tests = review_agent.review(
-                    case.original_code, refactored, case.test_code
+                    case.original_code,
+                    refactored,
+                    case.test_code,
+                    allow_signature_changes=_allows_signature_changes(case),
                 )
 
             duration_ms = (time.perf_counter() - t0) * 1000
@@ -372,13 +430,16 @@ class EvaluationHarness:
             # "adapter alone" comparison (NFR06).
             analysis = await AnalysisAgent().analyze(case.original_code)
             refactored, meta = await provider.generate_refactoring(
-                case.original_code, analysis.findings
+                case.original_code, analysis.findings, options=_generation_options(case)
             )
             duration_ms = (time.perf_counter() - t0) * 1000
 
             review_agent = ReviewAgent(self.runner)
             verif, _diff, _auto_tests = review_agent.review(
-                case.original_code, refactored, case.test_code
+                case.original_code,
+                refactored,
+                case.test_code,
+                allow_signature_changes=_allows_signature_changes(case),
             )
             pass_at_1 = verif.tests_passed if verif.tests_available else None
             return self._build_case_record(
@@ -400,9 +461,14 @@ class EvaluationHarness:
             t0 = time.perf_counter()
             analysis = await analysis_agent.analyze(case.original_code)
 
-            refactored, meta = await refactor_agent.refactor(case.original_code, analysis.findings)
+            refactored, meta = await refactor_agent.refactor(
+                case.original_code, analysis.findings, options=_generation_options(case)
+            )
             verif, _diff, _auto_tests = review_agent.review(
-                case.original_code, refactored, case.test_code
+                case.original_code,
+                refactored,
+                case.test_code,
+                allow_signature_changes=_allows_signature_changes(case),
             )
             pass_at_1 = verif.tests_passed if verif.tests_available else None
             retries = 0
@@ -413,10 +479,16 @@ class EvaluationHarness:
                     f"Failed review: {verif.review_notes}. Fix syntax and keep symbols."
                 )
                 refactored, meta = await refactor_agent.refactor(
-                    case.original_code, analysis.findings, retry_feedback=retry_feedback
+                    case.original_code,
+                    analysis.findings,
+                    retry_feedback=retry_feedback,
+                    options=_generation_options(case),
                 )
                 verif, _diff, _auto_tests = review_agent.review(
-                    case.original_code, refactored, case.test_code
+                    case.original_code,
+                    refactored,
+                    case.test_code,
+                    allow_signature_changes=_allows_signature_changes(case),
                 )
 
             duration_ms = (time.perf_counter() - t0) * 1000
@@ -792,6 +864,15 @@ def main() -> None:
         default=None,
         help="Only evaluate the first N cases of the split (pilot smoke run).",
     )
+    parser.add_argument(
+        "--case-ids",
+        nargs="+",
+        default=None,
+        help=(
+            "Only evaluate these dataset record ids, e.g. the six long-parameter "
+            "test cases for a targeted rerun."
+        ),
+    )
     parser.add_argument("--name", type=str, default="evaluation")
     parser.add_argument("--adapter-path", type=str, default=str(DEFAULT_ADAPTER_PATH))
     parser.add_argument(
@@ -843,6 +924,13 @@ def main() -> None:
     args = parser.parse_args()
 
     cases = load_dataset_cases(args.dataset, args.split) if args.dataset else None
+    if args.case_ids:
+        available = cases if cases is not None else DEFAULT_BENCHMARK_CASES
+        by_id = {case.case_id: case for case in available}
+        missing = [case_id for case_id in args.case_ids if case_id not in by_id]
+        if missing:
+            parser.error(f"unknown case ids: {missing}")
+        cases = [by_id[case_id] for case_id in args.case_ids]
     harness = EvaluationHarness(
         cases=cases,
         adapter_path=args.adapter_path,

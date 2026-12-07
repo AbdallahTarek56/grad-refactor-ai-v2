@@ -49,6 +49,13 @@ def task_check() -> None:
     run(PYTHON, "-m", "ruff", "format", "--check", ".")
 
 
+def task_dataset() -> None:
+    script("validate_dataset.py", str(ROOT / "data" / "curated.jsonl"))
+    # The long-parameter smoke tests are generated from the same templates;
+    # --check fails when they drift from data/curated.jsonl (E2).
+    script("export_long_parameter_smoke_tests.py", "--check")
+
+
 def task_release() -> None:
     script("make_release.py")
     script("verify_release.py")
@@ -58,7 +65,7 @@ TASKS: dict[str, Callable[[], None]] = {
     "check": task_check,
     "test": lambda: run(PYTHON, "-m", "pytest", "-q"),
     "docs": lambda: script("check_docs.py"),
-    "dataset": lambda: script("validate_dataset.py", str(ROOT / "data" / "curated.jsonl")),
+    "dataset": task_dataset,
     "contract": lambda: script("check_contract.py"),
     "smoke": lambda: script("smoke_ui.py"),
     "web": lambda: run(NPM, "run", "verify", cwd=ROOT / "frontend"),

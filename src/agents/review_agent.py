@@ -59,8 +59,15 @@ class ReviewAgent:
         test_code: str | None = None,
         findings: list | None = None,
         timeout: float | None = None,
+        allow_signature_changes: bool = False,
     ) -> tuple[VerificationResult, DiffOutput, str | None]:
-        """Verify a candidate and return (verification, diff, auto_test_source)."""
+        """Verify a candidate and return (verification, diff, auto_test_source).
+
+        ``allow_signature_changes`` is only set for the ``long-parameter-list``
+        target, where replacing a long parameter list with a request object is
+        the intended refactor. The caller declares it from the dataset label;
+        the guard is never relaxed based on model output (NFR06).
+        """
         diff_output = generate_diff(original_code, candidate_code)
         details: dict[str, object] = {
             "added_lines": diff_output.added_lines,
@@ -135,7 +142,8 @@ class ReviewAgent:
 
         signature_violations = self._signature_violations(original_code, candidate_code)
         details["signature_violations"] = signature_violations
-        if signature_violations:
+        details["signature_changes_allowed"] = allow_signature_changes
+        if signature_violations and not allow_signature_changes:
             return (
                 VerificationResult(
                     syntax_valid=True,
