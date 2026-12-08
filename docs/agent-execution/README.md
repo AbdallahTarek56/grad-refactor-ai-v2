@@ -33,6 +33,7 @@ work to the supervisor.
 | [05-working-and-recovery.md](05-working-and-recovery.md) | Single-laptop setup, Git workflow, state, restart and blocker handling |
 | [06-acceptance-and-handover.md](06-acceptance-and-handover.md) | Completion checklist and the team's final inspection |
 | [execution-state.template.json](execution-state.template.json) | Machine-readable checkpoint template to copy before work begins |
+| [upstream-merge.md](upstream-merge.md) | How upstream `main` was integrated without dropping the v1 tree, and how the two generations coexist |
 
 ## Source of truth
 

@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 /**
  * The built bundle lives in ./dist and is served by FastAPI at "/".
@@ -30,7 +30,9 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    emptyOutDir: true,
+    // The upstream integration keeps every previously tracked build file; Vite
+    // overwrites index.html and adds new hashed chunks without deleting old ones.
+    emptyOutDir: false,
     target: 'es2022',
     sourcemap: false,
     chunkSizeWarningLimit: 1500,
@@ -39,6 +41,24 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    // Pre-v2 tests preserved by the upstream merge target the old client API.
+    exclude: [
+      ...configDefaults.exclude,
+      'src/App.test.tsx',
+      'src/api/client.test.ts',
+      'src/components/editor.test.tsx',
+      'src/components/project.test.tsx',
+      'src/components/results.test.tsx',
+      'src/lib/diff.test.ts',
+      'src/lib/helpers.test.ts',
+      'src/lib/highlight.test.ts',
+      'src/lib/polling.test.ts',
+      'src/state/state.test.ts',
+      'src/styles/contrast.test.ts',
+      'src/test/contractExamples.test.tsx',
+      'src/test/contractMirror.test.ts',
+      'src/test/e2e.test.ts',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

@@ -22,5 +22,21 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "vitest.setup.ts"]
+  "include": ["src", "vitest.setup.ts"],
+  "exclude": [
+    "src/App.tsx",
+    "src/App.test.tsx",
+    "src/api",
+    "src/hooks",
+    "src/lib",
+    "src/state",
+    "src/components/*.tsx",
+    "src/styles/contrast.test.ts",
+    "src/test/contractExamples.test.tsx",
+    "src/test/contractFields.ts",
+    "src/test/contractMirror.test.ts",
+    "src/test/e2e.test.ts",
+    "src/test/mockServer.ts",
+    "src/test/setup.ts"
+  ]
 }

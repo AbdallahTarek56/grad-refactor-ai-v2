@@ -15,7 +15,28 @@ import tseslint from 'typescript-eslint';
  */
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'node_modules', 'src/shared/lib/monaco.ts'],
+    ignores: [
+      'dist',
+      'coverage',
+      'node_modules',
+      'src/shared/lib/monaco.ts',
+      // Pre-v2 client files preserved by the upstream merge. The v2 client
+      // lives under src/app, src/features, src/entities and src/shared.
+      'src/App.tsx',
+      'src/App.test.tsx',
+      'src/api/**',
+      'src/hooks/**',
+      'src/lib/**',
+      'src/state/**',
+      'src/components/*.tsx',
+      'src/styles/contrast.test.ts',
+      'src/test/contractExamples.test.tsx',
+      'src/test/contractFields.ts',
+      'src/test/contractMirror.test.ts',
+      'src/test/e2e.test.ts',
+      'src/test/mockServer.ts',
+      'src/test/setup.ts',
+    ],
   },
   {
     files: ['**/*.{ts,tsx}'],
