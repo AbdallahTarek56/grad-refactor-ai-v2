@@ -34,7 +34,7 @@
 
 1. **الأرقام من الملفات**: كل نسبة في القسم 7 تُنسخ من `experiments/*_summary.json`؛ لا يُعاد
    حسابها يدويًا ولا تُقرَّب لتبدو أفضل.
-2. **C وD والتفريق المنهجي:** نتائج C وD في `experiments/dataset_test_finetuned_summary.json` هي نتائج **native fp16 LoRA** (`load_in_4bit=false`) لا QLoRA، بينما تبقى ملفات `dataset_test_summary.json` و`evaluation_summary.json` موثقة كمرجع `--baseline mock` (`provider_unavailable` لـ C/D وقتها).
+2. **C وD والتفريق المنهجي:** نتائج C وD الحالية في `experiments/e1e2_full_summary.json` (وما قبل E1/E2 في `experiments/dataset_test_finetuned_summary.json`) هي نتائج **native fp16 LoRA** (`load_in_4bit=false`) لا QLoRA، بينما تبقى ملفات `dataset_test_summary.json` و`evaluation_summary.json` موثقة كمرجع `--baseline mock` (`provider_unavailable` لـ C/D وقتها). أي رقم من التشغيل السابق يُوسم صراحة بأنه ما قبل E1/E2.
 3. **المراجعة العمياء**: تبقى «غير مكتملة» حتى تُملأ `experiments/review/score_sheet.csv` بشريًا؛
    `scripts/aggregate_blind_review.py` يرفض التجميع قبل ذلك، وهذا سلوك مقصود يُذكر كدليل نزاهة.
 4. **الاختبارات**: تُذكر أعداد الاختبارات كما يطبعها المشغّل في تاريخ التشغيل، لا من الذاكرة.

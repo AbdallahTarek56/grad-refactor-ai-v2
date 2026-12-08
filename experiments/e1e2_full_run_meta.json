@@ -1,0 +1,30 @@
+{
+  "kernel": "abdallahtarek123/grad-refactor-ai-e1-e2-full",
+  "metadata_id": "abdallahtarek123/grad-refactor-ai-eval-e1e2-full",
+  "title": "Grad Refactor AI E1 E2 Full",
+  "status": "COMPLETE",
+  "generated_at": "2026-12-08T00:38:27Z",
+  "machine_shape": "NvidiaTeslaT4",
+  "gpu": "Tesla T4",
+  "cuda_available": true,
+  "dataset_sources": [
+    "abdallahtarek123/grad-refactor-ai-adapter",
+    "abdallahtarek123/grad-refactor-ai-training"
+  ],
+  "dataset_code_commit": "85d6bb7",
+  "adapter_path": "runs/lora-fp16/adapter",
+  "adapter_sha256": "42ae18e5eb26976143077051824e97719222103d4352ca70a24ef1089bb8405f",
+  "base_model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+  "load_in_4bit": false,
+  "command": "/usr/bin/python3 -u -m evaluation.harness --dataset data/curated.jsonl --split test --groups A B C D --adapter-path runs/lora-fp16/adapter --base-model Qwen/Qwen2.5-Coder-3B-Instruct --baseline base --candidates 3 --timeout 900 --include-code --output-dir experiments --name dataset_test_e1e2",
+  "rows": 192,
+  "provider_unavailable_rows": 0,
+  "harness_finish_log_seconds": 8948,
+  "artifacts": {
+    "experiments/e1e2_full_results.csv": "a275be8cd37ee258167cd0b8c4efd59d516a0a5c771bf80750c27b871acbbf8b",
+    "experiments/e1e2_full_summary.json": "4d1207822afd0e11bb3a995241a261feae6c33c2f2109aed332fd071c5a4b246",
+    "experiments/e1e2_full_check.json": "f288f99843d0ef70422506a27b65cc6d617b78f6c696d7e51bfb33827f12d399",
+    "experiments/e1e2_full_stats.json": "b738e3d1f866f32aa38823b4a8711eebb0c9b1406edfd740cebb3ab9c3df1768"
+  },
+  "note": "Measured output of the post-E1/E2 full rerun. The pre-fix run remains in experiments/dataset_test_finetuned_* and is not overwritten."
+}

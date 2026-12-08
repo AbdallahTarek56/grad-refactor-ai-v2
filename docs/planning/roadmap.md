@@ -18,7 +18,7 @@
 | P2 البيانات وخط الأساس | 416 سجلًا مؤلفًا متحققًا آليًا (224 findings + 192 clean-control) + `data/manifest.json` + بوابة `validate_dataset.py` و`audit_tokens.py`؛ تقييم A/B مع `refactor_success` و`smell_resolution_rate` على suite المدمج وعلى split الاختبار |
 | P3 الربط والتدريب الأول | مسار كامل بمزودات حتمية ومحلية (mock/smart_ast/ollama/local_lora) وواجهة ويب واحدة React؛ تم تدريب Adapter **native fp16 LoRA** (`Qwen/Qwen2.5-Coder-3B-Instruct`, `eval_loss=0.005797`) على Kaggle Tesla T4 مع توثيق SHA-256 في `run-manifest.json` (بينما 4-bit QLoRA غير مثبت بعد) |
 | P4 تكامل النسخة الأساسية | أدوار مترابطة بآثار، Diff، تحقق ثلاثي (syntax/رموز/تكافؤ)، سجل SQLite، إعادة محاولة واحدة بحد أقصى |
-| P5 التقييم والتسليم الأول | التقييم الحقيقي A–D مكتمل على Kaggle T4 (`experiments/dataset_test_finetuned_*`: Group D `0.9167` مقابل Base B `0.7500` وBase A `0.6042`؛ 0 `provider_unavailable`)؛ أدوات التسليم جاهزة (تقرير Markdown، عبوة مراجعة عمياء محدثة لـ 4 مرشحين بانتظار التقييم البشري، `RELEASE_MANIFEST.json` + LF normalization، وتقرير الدقة PDF)؛ بقي استكمال التقييم البشري والتحقق على جهاز ثانٍ ومراجعة الدكتورة |
+| P5 التقييم والتسليم الأول | التقييم الحقيقي A–D مكتمل على Kaggle T4، وآخر تشغيل بعد E1/E2 في `experiments/e1e2_full_*`: Group D `refactor_success=1.0000` (48/48؛ 44 approved + 4 uncertain) مقابل C `0.9583` وBase B `0.6667` وBase A `0.6875`؛ 0 `provider_unavailable`؛ أدوات التسليم جاهزة (تقرير Markdown، عبوة مراجعة عمياء محدثة لـ 4 مرشحين بانتظار التقييم البشري، `RELEASE_MANIFEST.json` + LF normalization، وتقرير الدقة PDF يعكس قياس ما قبل E1/E2)؛ بقي استكمال التقييم البشري والتحقق على جهاز ثانٍ ومراجعة الدكتورة |
 
 ## بوابات القرار
 

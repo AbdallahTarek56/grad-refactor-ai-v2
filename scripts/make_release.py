@@ -133,7 +133,7 @@ def main() -> None:
 
     manifest = build_manifest(args.root, project_version(args.root))
     output = args.output or (args.root / "RELEASE_MANIFEST.json")
-    output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Manifest written to {output} ({manifest['artifact_count']} artifacts).")
     print(markdown_block(manifest))
 

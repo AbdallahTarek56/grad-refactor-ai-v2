@@ -21,7 +21,7 @@ import json
 import math
 from pathlib import Path
 
-DEFAULT_CSV = Path("experiments/dataset_test_finetuned_results.csv")
+DEFAULT_CSV = Path("experiments/e1e2_full_results.csv")
 DEFAULT_PAIRS = (("D", "B"), ("D", "A"), ("C", "A"), ("A", "B"))
 
 GROUP_LETTERS = {

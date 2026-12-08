@@ -156,13 +156,13 @@ def write_outputs(
             "Pass --force to regenerate (this deletes any filled score sheet)."
         )
 
-    packet_path.write_text(packet, encoding="utf-8")
+    packet_path.write_text(packet, encoding="utf-8", newline="\n")
     for path, rows, columns in (
         (key_path, key_rows, KEY_COLUMNS),
         (sheet_path, sheet_rows, SHEET_COLUMNS),
     ):
         with open(path, "w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=columns)
+            writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     return packet_path, key_path, sheet_path

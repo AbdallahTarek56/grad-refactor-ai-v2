@@ -1,0 +1,374 @@
+{
+  "rows": 192,
+  "provider_unavailable": 0,
+  "failures": [
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "long-function-test-01",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "long-function-test-01",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "long-function-test-03",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "long-function-test-03",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "deep-nesting-test-02",
+      "failure_type": "",
+      "review_verdict": "approved"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "high-complexity-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "high-complexity-test-04",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "async-function-test-01",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "async-function-test-01",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "async-function-clean-test-01",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "async-function-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "async-function-clean-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "async-function-clean-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "async-function-test-03",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "async-function-test-03",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "async-function-test-04",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "async-function-test-04",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "duplicate-code-test-02",
+      "failure_type": "",
+      "review_verdict": "approved"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "duplicate-code-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "duplicate-code-test-03",
+      "failure_type": "",
+      "review_verdict": "approved"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "duplicate-code-test-04",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "duplicate-code-test-04",
+      "failure_type": "",
+      "review_verdict": "approved"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "long-parameter-list-test-01",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "long-parameter-list-test-01",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "long-parameter-list-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "long-parameter-list-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "long-parameter-list-test-03",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "long-parameter-list-test-03",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "long-parameter-list-test-04",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-B-MultiAgent",
+      "case_id": "long-parameter-list-test-04",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-A-Baseline",
+      "case_id": "broad-exception-test-02",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-C-FineTunedSingle",
+      "case_id": "long-function-test-03",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    },
+    {
+      "group": "Group-C-FineTunedSingle",
+      "case_id": "async-function-test-04",
+      "failure_type": "",
+      "review_verdict": "rejected"
+    }
+  ],
+  "long_parameter": [
+    {
+      "case_id": "long-parameter-list-clean-test-01",
+      "group": "Group-A-Baseline",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-clean-test-01",
+      "group": "Group-B-MultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-clean-test-01",
+      "group": "Group-C-FineTunedSingle",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-clean-test-01",
+      "group": "Group-D-FineTunedMultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-clean-test-02",
+      "group": "Group-A-Baseline",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-clean-test-02",
+      "group": "Group-B-MultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-clean-test-02",
+      "group": "Group-C-FineTunedSingle",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-clean-test-02",
+      "group": "Group-D-FineTunedMultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "approved"
+    },
+    {
+      "case_id": "long-parameter-list-test-01",
+      "group": "Group-A-Baseline",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-01",
+      "group": "Group-B-MultiAgent",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-01",
+      "group": "Group-C-FineTunedSingle",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    },
+    {
+      "case_id": "long-parameter-list-test-01",
+      "group": "Group-D-FineTunedMultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    },
+    {
+      "case_id": "long-parameter-list-test-02",
+      "group": "Group-A-Baseline",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-02",
+      "group": "Group-B-MultiAgent",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-02",
+      "group": "Group-C-FineTunedSingle",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    },
+    {
+      "case_id": "long-parameter-list-test-02",
+      "group": "Group-D-FineTunedMultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    },
+    {
+      "case_id": "long-parameter-list-test-03",
+      "group": "Group-A-Baseline",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-03",
+      "group": "Group-B-MultiAgent",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-03",
+      "group": "Group-C-FineTunedSingle",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    },
+    {
+      "case_id": "long-parameter-list-test-03",
+      "group": "Group-D-FineTunedMultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    },
+    {
+      "case_id": "long-parameter-list-test-04",
+      "group": "Group-A-Baseline",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-04",
+      "group": "Group-B-MultiAgent",
+      "refactor_success": "False",
+      "tests_passed": "False",
+      "review_verdict": "rejected"
+    },
+    {
+      "case_id": "long-parameter-list-test-04",
+      "group": "Group-C-FineTunedSingle",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    },
+    {
+      "case_id": "long-parameter-list-test-04",
+      "group": "Group-D-FineTunedMultiAgent",
+      "refactor_success": "True",
+      "tests_passed": "True",
+      "review_verdict": "uncertain"
+    }
+  ]
+}

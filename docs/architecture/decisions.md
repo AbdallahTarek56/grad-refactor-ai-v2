@@ -11,7 +11,7 @@
 | ADR05 مستودع خاص تحت حساب المالك | تأسيس | يحفظ التحكم بيد abdulrhmanmagdy1؛ لا Organization جديدة مطلوبة |
 | ADR06 Python 3.11 وuv وFastAPI | اختيار تأسيس | بيئة مقفلة وAPI قابلة للفحص؛ يمكن تعديلها بمبرر |
 | ADR07 تدريب دور التعديل أولًا | مقترح | تقليل عبء البيانات والتدريب؛ موافقة الدكتورة وتجربة الجدوى تحسمه |
-| ADR08 موديل صغير مفتوح الأوزان وLoRA/QLoRA | منفذ (fp16 LoRA) | دُرّب Adapter **fp16 LoRA** (`Qwen/Qwen2.5-Coder-3B-Instruct`, rank 16/alpha 32) على Kaggle T4؛ مسار 4-bit QLoRA ما زال غير مثبت، وتم التقييم A–D الحقيقي (`Group D = 0.9167` مقابل `Group B = 0.7500`) |
+| ADR08 موديل صغير مفتوح الأوزان وLoRA/QLoRA | منفذ (fp16 LoRA) | دُرّب Adapter **fp16 LoRA** (`Qwen/Qwen2.5-Coder-3B-Instruct`, rank 16/alpha 32) على Kaggle T4؛ مسار 4-bit QLoRA ما زال غير مثبت، وآخر تقييم A–D بعد E1/E2 (`experiments/e1e2_full_*`) يسجل `Group D refactor_success = 1.0000` (48/48؛ 44 approved + 4 uncertain) مقابل `Group C = 0.9583` و`Group B = 0.6667` |
 | ADR09 SQLite للتشغيل المحلي | مقترح | نتجنب إدارة خادم DB قبل وجود حاجة |
 | ADR10 Workflow صريح قبل إطار Agents | مقترح | نثبت السلوك أولًا؛ نقارن LangGraph إذا احتجنا حالة واستئنافًا متقدمًا |
 | ADR11 أوزان وبيانات كبيرة على GitHub | قيد التحقق | نراجع سعة Git LFS/Releases والحصص والتراخيص؛ لا نرفع ملفات ضخمة إلى Git العادي |

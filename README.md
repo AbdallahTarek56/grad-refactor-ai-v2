@@ -13,12 +13,12 @@ Built strictly according to graduation project architectural specifications (Pyt
 | Provider registry (`mock`, `smart_ast`, `ollama`, `local_lora`) with live availability | Implemented (`GET /api/v1/providers`) |
 | Isolated sandbox runner + auto-synthesized golden equivalence tests | Implemented and tested |
 | Curated dataset (416 authored records, 320/48/48 splits, 224 findings + 192 clean controls, sha256 manifest) | Implemented (`data/curated.jsonl`, `data/manifest.json`) |
-| Evaluation harness A–D with CodeBLEU / AST-similarity / MI + `refactor_success` / `smell_resolution_rate` | Implemented; Groups A/B executed on the built-in suite and the dataset test split |
+| Evaluation harness A–D with CodeBLEU / AST-similarity / MI + `refactor_success` / `smell_resolution_rate` | Implemented; Groups A–D executed on the built-in suite and the dataset test split (latest post-E1/E2 run in `experiments/e1e2_full_*`) |
 | Web UI (React/TypeScript, dark + light themes, Monaco editor, run inspector, AST graph) | Implemented, built, and served by FastAPI |
 | LoRA training path (`training/train_lora.py`, shared chat template, token audit) | Implemented & executed on Kaggle T4 as **native fp16 LoRA** (`load_in_4bit=false`, `optim=adamw_torch`; 4-bit QLoRA path remains unproven on that image); `eval_loss=0.005797` (`experiments/training/lora-fp16/run-manifest.json`, tracked copy; the adapter itself is not committed) |
-| Fine-tuned adapter and Groups C/D results | Executed on frozen 48-case test split vs real untuned 3B base (`experiments/dataset_test_finetuned_summary.json`): Group D `refactor_success_rate=0.9167` (44/48; findings `0.8750`, clean `1.0000`, `test_pass_rate=1.0000` on 44 testable cases; `execution_pass_at_1=0.9773` on those 44, i.e. `43/48 = 0.8958` over all 48) vs Group A `0.6042` / Group B `0.7500` |
+| Fine-tuned adapter and Groups C/D results | Executed on the frozen 48-case test split vs the real untuned 3B base, with the post-E1/E2 rerun in `experiments/e1e2_full_summary.json`: Group D `refactor_success_rate=1.0000` (48/48; findings `1.0000`, clean `1.0000`, `test_pass_rate=1.0000`, `execution_pass_at_1=1.0000`; `overall_acceptance_rate=0.9167` because the 4 signature-changing `long-parameter-list` rows are `uncertain`, not `approved`) vs Group C `0.9583`, Group A `0.6875` and Group B `0.6667` |
 
-Measured artifacts: the 4-page report is tracked at `docs/report/Grad_Refactor_AI_Accuracy_Report.pdf`; the training manifest is tracked at `experiments/training/lora-fp16/run-manifest.json`; the adapter (`runs/lora-fp16/adapter`) is a private Kaggle dataset and is not committed; the blind-review answer key is excluded from Git until every rating is collected.
+Measured artifacts: the 4-page report is tracked at `docs/report/Grad_Refactor_AI_Accuracy_Report.pdf`, but it predates the E1/E2 rerun — its A–D table is the pre-fix measurement, and `docs/evaluation/protocol.md` carries the current numbers; the training manifest is tracked at `experiments/training/lora-fp16/run-manifest.json`; the adapter (`runs/lora-fp16/adapter`) is a private Kaggle dataset and is not committed; the blind-review answer key is excluded from Git until every rating is collected.
 
 ---
 
@@ -237,7 +237,7 @@ python training/train_lora.py --config configs/training.example.json --dry-run
 python training/train_lora.py --config configs/training.local.json
 ```
 
-The Kaggle Tesla T4 training run completed 60/60 steps (`1:57:24` training loop / `7157.5s` manifest) using **native fp16 LoRA** (`load_in_4bit=false`, `optim=adamw_torch`) because 4-bit loading remained unproven on that container image. Final validation loss on `48/48` records was `0.005797` (`29,933,568 / 3,115,872,256` trainable parameters = `0.9607%`), with `adapter_model.safetensors` SHA-256 `42ae18e5eb26976143077051824e97719222103d4352ca70a24ef1089bb8405f`. Real A–D evaluation results live in `experiments/dataset_test_finetuned_summary.json` (`Group-D-FineTunedMultiAgent`: `refactor_success_rate = 0.9167` vs untuned 3B `Group-A = 0.6042`, `Group-B = 0.7500`).
+The Kaggle Tesla T4 training run completed 60/60 steps (`1:57:24` training loop / `7157.5s` manifest) using **native fp16 LoRA** (`load_in_4bit=false`, `optim=adamw_torch`) because 4-bit loading remained unproven on that container image. Final validation loss on `48/48` records was `0.005797` (`29,933,568 / 3,115,872,256` trainable parameters = `0.9607%`), with `adapter_model.safetensors` SHA-256 `42ae18e5eb26976143077051824e97719222103d4352ca70a24ef1089bb8405f`. The current A–D measurement after the E1/E2 fixes lives in `experiments/e1e2_full_summary.json` (`Group-D-FineTunedMultiAgent`: `refactor_success_rate = 1.0000` (48/48, 44 approved + 4 uncertain) vs untuned 3B `Group-A = 0.6875`, `Group-B = 0.6667`, `Group-C = 0.9583`); the pre-fix run remains in `experiments/dataset_test_finetuned_summary.json` for history.
 
 ---
 

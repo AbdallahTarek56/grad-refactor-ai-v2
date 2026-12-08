@@ -1,0 +1,170 @@
+{
+  "source": "experiments/e1e2_full_results.csv",
+  "note": "Rates and Wilson intervals describe this fixed 48-case authored set; the paired exact McNemar tests are the inferential claim.",
+  "groups": {
+    "A": {
+      "successes": 33,
+      "cases": 48,
+      "rate": 0.6875,
+      "wilson_95": [
+        0.5467,
+        0.8005
+      ]
+    },
+    "B": {
+      "successes": 32,
+      "cases": 48,
+      "rate": 0.6667,
+      "wilson_95": [
+        0.5254,
+        0.7832
+      ]
+    },
+    "C": {
+      "successes": 46,
+      "cases": 48,
+      "rate": 0.9583,
+      "wilson_95": [
+        0.8602,
+        0.9885
+      ]
+    },
+    "D": {
+      "successes": 48,
+      "cases": 48,
+      "rate": 1.0,
+      "wilson_95": [
+        0.9259,
+        1.0
+      ]
+    }
+  },
+  "pairs": {
+    "D_vs_B": {
+      "cases": 48,
+      "both_success": 32,
+      "first_only": 16,
+      "second_only": 0,
+      "both_failure": 0,
+      "discordant": 16,
+      "p_value": 3.1e-05,
+      "available": true,
+      "first_group": "D",
+      "second_group": "B"
+    },
+    "D_vs_A": {
+      "cases": 48,
+      "both_success": 33,
+      "first_only": 15,
+      "second_only": 0,
+      "both_failure": 0,
+      "discordant": 15,
+      "p_value": 6.1e-05,
+      "available": true,
+      "first_group": "D",
+      "second_group": "A"
+    },
+    "C_vs_A": {
+      "cases": 48,
+      "both_success": 33,
+      "first_only": 13,
+      "second_only": 0,
+      "both_failure": 2,
+      "discordant": 13,
+      "p_value": 0.000244,
+      "available": true,
+      "first_group": "C",
+      "second_group": "A"
+    },
+    "A_vs_B": {
+      "cases": 48,
+      "both_success": 29,
+      "first_only": 4,
+      "second_only": 3,
+      "both_failure": 12,
+      "discordant": 7,
+      "p_value": 1.0,
+      "available": true,
+      "first_group": "A",
+      "second_group": "B"
+    }
+  },
+  "tradeoffs": {
+    "A": {
+      "cases": 48,
+      "complexity_delta": {
+        "mean": -0.2444,
+        "n": 45
+      },
+      "mi_delta": {
+        "mean": 5.3391,
+        "n": 45
+      },
+      "duration_ms": {
+        "mean": 15948.1465,
+        "n": 48
+      },
+      "total_tokens": {
+        "mean": 539.9792,
+        "n": 48
+      }
+    },
+    "B": {
+      "cases": 48,
+      "complexity_delta": {
+        "mean": -0.3696,
+        "n": 46
+      },
+      "mi_delta": {
+        "mean": 5.4035,
+        "n": 46
+      },
+      "duration_ms": {
+        "mean": 20715.6935,
+        "n": 48
+      },
+      "total_tokens": {
+        "mean": 556.9792,
+        "n": 48
+      }
+    },
+    "C": {
+      "cases": 48,
+      "complexity_delta": {
+        "mean": -0.5745,
+        "n": 47
+      },
+      "mi_delta": {
+        "mean": -0.4032,
+        "n": 47
+      },
+      "duration_ms": {
+        "mean": 65733.7308,
+        "n": 48
+      },
+      "total_tokens": {
+        "mean": 663.0833,
+        "n": 48
+      }
+    },
+    "D": {
+      "cases": 48,
+      "complexity_delta": {
+        "mean": -0.5,
+        "n": 48
+      },
+      "mi_delta": {
+        "mean": -0.781,
+        "n": 48
+      },
+      "duration_ms": {
+        "mean": 66656.0958,
+        "n": 48
+      },
+      "total_tokens": {
+        "mean": 669.6458,
+        "n": 48
+      }
+    }
+  }
+}

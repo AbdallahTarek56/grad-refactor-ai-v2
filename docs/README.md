@@ -24,7 +24,7 @@
 | [مراجعات الدكتورة](supervisor-reviews/README.md) | آلية المراجعة والقرارات |
 | [دليل المستخدم](delivery/user-guide.md) | الاستخدام الحالي والمستهدف |
 | [مخطط التقرير الأكاديمي](delivery/report-outline.md) | أقسام التقرير ودليل كل قسم داخل المستودع |
-| [تقرير الدقة المقاس (PDF)](report/Grad_Refactor_AI_Accuracy_Report.pdf) | نتائج A–D المقاسة على 48 حالة مع التحذيرات المنهجية |
+| [تقرير الدقة المقاس (PDF)](report/Grad_Refactor_AI_Accuracy_Report.pdf) | نتائج A–D المقاسة على 48 حالة؛ نسخة PDF تعكس قياس ما قبل E1/E2، والأرقام الحالية في [بروتوكول التقييم](evaluation/protocol.md) |
 | [سيناريو العرض](delivery/demo-script.md) | خطوات الديمو ونتائجها المتوقعة والخطة البديلة |
 | [خطة التسليم](delivery/checklist.md) | التقرير والديمو والإصدار |
 | [حزمة تنفيذ Agent لجهاز واحد](agent-execution/README.md) | مسار بديل عند تنفيذ المكوّنات على لابتوب واحد |

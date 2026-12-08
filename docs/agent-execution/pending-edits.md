@@ -1,8 +1,10 @@
 # Pending edits — accuracy-review follow-up (2026-11-12)
 
-**Status: E1–E3 applied at code/test level; reruns pending.** E1–E3 are on
-`feat/v2-accuracy-upgrade` (steps 32–34 in `execution-state.json`); E4–E5 are still saved, not
-applied. No dataset, manifest or Kaggle run has been changed for this file.
+**Status: E1–E3 applied and measured by the full rerun; E4 docs applied except the PDF; E5 open.**
+E1–E3 are on `feat/v2-accuracy-upgrade` (steps 32–36 in `execution-state.json`). The full 48-case
+A–D rerun finished on 2026-12-08 (`experiments/e1e2_full_*`); the pre-fix numbers stay in
+`experiments/dataset_test_finetuned_*`. The dataset file itself was not edited; its smoke-test
+sidecar is tracked separately.
 
 Sprint 1 (canonical Ollama prompt, `local_lora` adapter wiring, retry context/EOS forwarding) is a
 separate, applied change recorded as step 31 in `execution-state.json`; it does not resolve E1–E5.
@@ -24,8 +26,10 @@ guard/selection artifact, not model failures.
 
 **Applied (code + test):** `run_group_c_finetuned_single` now analyzes the case and forwards
 `analysis.findings`; `tests/test_evaluation.py::test_group_c_receives_the_same_findings_as_group_a`
-fails on the pre-E1 harness (36 findings missing from C) and passes on the fix. The 48-case rerun
-and the McNemar update remain open.
+fails on the pre-E1 harness (36 findings missing from C) and passes on the fix. **Measured (full
+rerun):** C moved from `22/48` to `46/48` (`findings 30/32 = 0.9375`, `clean 16/16`, tests
+`46/47`); C vs A is 13 discordant all for C, exact McNemar `p = 0.000244`. A/B moved by ±4 cases
+with effectively unchanged code, which sets the unseeded sampling-noise band.
 
 ## E2 — Accept the long-parameter-list parameter-object refactor
 
@@ -78,7 +82,10 @@ harness sets it in all four groups (including the D retry) only when the dataset
 tests to `data/long_parameter_smoke_tests.json` (dataset sha256 `e5b782...`); `load_dataset_cases`
 attaches them to the four test findings cases and fails closed when one is missing. `--case-ids`
 was added for the targeted six-case rerun. Tests cover the relaxed acceptance, the strict rejection,
-the dropped-parameter failure and the unchanged guard elsewhere. The rerun itself remains open.
+the dropped-parameter failure and the unchanged guard elsewhere. **Measured (full rerun):** the four
+long-param findings cases pass for C and D (`4/4` each) and still fail for A and B (`0/4` each);
+C/D carry `review_verdict=uncertain` because external callers cannot be confirmed, so D is `48/48`
+on `refactor_success` but `44/48` on `approved`.
 
 ## E3 — Statistics and report corrections
 
@@ -96,12 +103,15 @@ the dropped-parameter failure and the unchanged guard elsewhere. The rerun itsel
 
 **Applied (script + tests + docs):** `scripts/evaluation_stats.py` reads only the case-level CSV and
 prints the success table with Wilson intervals, the exact McNemar pairs and a per-group cost table
-(complexity/MI delta, latency, tokens), each mean carrying its `n`. `tests/test_evaluation_stats.py`
-pins the measured `D vs B` p-value `0.0078`, the Wilson bounds for 44/48, the paired counts, the
-blank-metric handling and the missing-group case. `docs/evaluation/protocol.md` carries the generated
-tables and the hypothesis-free reading. One correction to the plan above: the measured mean complexity
-delta is negative (a small reduction) for every group on the analyzable rows, so no document claims a
-complexity increase. The C/D rows still predate the E1/E2 rerun.
+(complexity/MI delta, latency, tokens), each mean carrying its `n`; its default CSV is now
+`experiments/e1e2_full_results.csv`. `tests/test_evaluation_stats.py` pins the exact-test arithmetic,
+the Wilson bounds for 44/48, the paired counts, the blank-metric handling and the missing-group case.
+Measured post-rerun pairs: D vs B 16 discordant all for D (`p = 3.1e-05`), D vs A 15 (`p = 6.1e-05`),
+C vs A 13 (`p = 0.000244`), A vs B 4 vs 3 (`p = 1.0`). Correction to the plan above: the mean
+complexity delta is negative but the **median is zero** in every group; in D, 12 rows increased,
+8 decreased and 28 stayed flat, so the mean is driven by a few large reductions. No document claims a
+general complexity decrease or increase, and D's MI improves on only 10 rows versus 22 regressions.
+The PDF report still predates the rerun.
 
 ## E4 — Release and documentation
 
@@ -114,6 +124,11 @@ complexity increase. The C/D rows still predate the E1/E2 rerun.
   `validate_dataset`, `smoke_ui` (needs `frontend/dist`), frontend `npm run verify`.
 - Regenerate the PDF report after the rerun.
 
+**Applied (docs + manifest):** the A–D tables in README, model card, protocol, experiments README,
+roadmap, ADR08 and traceability now use the measured `e1e2_full_*` output, with the pre-fix run
+labelled historical; the blind-review packet was regenerated from the new CSV (sheet still 0/384).
+**Still open:** the PDF report and the final manifest/gates for this documentation pass.
+
 ## E5 — Operational follow-ups (not code)
 
 - Rotate/revoke the exposed Kaggle token.
@@ -125,10 +140,12 @@ complexity increase. The C/D rows still predate the E1/E2 rerun.
 
 ## Suggested order when the user's plan arrives
 
-1. E1 + E2 code and tests; run local unit tests and gates (no GPU).
-2. Rerun C (48 cases) and the six long-param cases on Kaggle/fp16.
-3. If green, rerun full D (48); update the 2×2 table.
-4. E3 + E4 docs/stats/report/PDF; regenerate and verify the manifest.
+1. ~~E1 + E2 code and tests; run local unit tests and gates (no GPU).~~ Done.
+2. ~~Rerun C (48 cases) and the six long-param cases on Kaggle/fp16.~~ Done: targeted check, then
+   the full 192-row run.
+3. ~~If green, rerun full D (48); update the 2×2 table.~~ Done from the same full run
+   (`experiments/e1e2_full_*`).
+4. ~~E3 + E4 docs/stats~~ done; **PDF regeneration** and final manifest/gates remain.
 5. E5 operations.
 
 ## Open questions for the merged plan

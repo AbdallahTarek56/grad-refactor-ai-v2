@@ -1,8 +1,10 @@
 # منهج تقييم المنصة والموديل
 
-الحالة: البروتوكول منفذ في `src/evaluation/harness.py` و`src/evaluation/metrics.py`. عُدّل المسار
-الأساسي الحالي على المجموعة المدمجة وsplit الاختبار من البيانات (مجموعتا A وB). المجموعتان C
-وD تحتاجان Adapter مخصصًا غير موجود بعد على عتاد CUDA، وتُصدَّر صفوفهما بحالة
+الحالة: البروتوكول منفذ في `src/evaluation/harness.py` و`src/evaluation/metrics.py`. آخر قياس
+كامل A–D جرى على Kaggle Tesla T4 بموديل `Qwen/Qwen2.5-Coder-3B-Instruct` وبـAdapter fp16 LoRA:
+192 صفًا وصفر `provider_unavailable` في `experiments/e1e2_full_*` (قسم «إعادة التشغيل الكاملة»
+أدناه). القياس السابق قبل إصلاحي E1/E2 محفوظ كما هو في `experiments/dataset_test_finetuned_*`
+ولا يُعاد تفسيره كأنه قياس ما بعد الإصلاح. عند غياب الـAdapter أو تعذر تحميله تبقى القاعدة:
 `provider_unavailable` مع سبب خام وقيم مجمعة `null` — لا أصفار ولا نسب مزيّفة (NFR06).
 
 ## مجموعات المقارنة
@@ -86,7 +88,8 @@ adapter_path="runs/lora-first/adapter")` حسب مخرج التدريب في `co
 
 الملف مولَّد حتميًا من نفس قوالب `scripts/generate_curated_dataset.py`، و
 `python scripts/export_long_parameter_smoke_tests.py --check` يفشل عند أي انحراف عن
-`data/curated.jsonl`. لا تُنشر أرقام جديدة لهذا النوع قبل إعادة التشغيل الفعلية.
+`data/curated.jsonl`. أرقام هذا النوع بعد إعادة التشغيل الفعلية مسجلة في قسم «إعادة التشغيل
+الكاملة» أدناه.
 
 ## فحص E1/E2 المستهدف (2026-12-07)
 
@@ -110,57 +113,107 @@ adapter_path="runs/lora-first/adapter")` حسب مخرج التدريب في `co
   `candidate_temperature=0.7` بدون seed ثابت، لذا نتيجة حالة واحدة بين تشغيلين ليست مستقرة.
 - D استخدم retry واحدًا في `long-function-test-01`: `execution_pass_at_1=0.875` على هذه
   العينة بينما `refactor_success=8/8` بعد الـretry. لا يُقرأ هذا كـpass@1.
-- هذه أرقام فحص موجّه فقط؛ جداول الـ48 تبقى كما هي حتى ينتهي التشغيل الكامل
-  `abdallahtarek123/grad-refactor-ai-eval-e1e2-full`.
+- هذه أرقام فحص موجّه فقط، وليست بديلًا عن الـ48. التشغيل الكامل انتهى في 2026-12-08 والقسم
+  التالي يسجل نتيجته المقاسة.
 
 الأدلة: `experiments/e1e2_check.json`، `experiments/e1e2_targeted_results.csv`،
 `experiments/e1e2_targeted_summary.json`، وملفات الـpilot المجاورة.
 
-## الإحصاء المقترن
+## إعادة التشغيل الكاملة بعد E1/E2 (2026-12-08)
 
-`python scripts/evaluation_stats.py` يقرأ ملف CSV للحالات فقط، ولا يقدّر أي رقم لم ينتجه التشغيل.
-الجدول التالي مُولَّد من `experiments/dataset_test_finetuned_results.csv` (القياس الحالي قبل
-إعادة تشغيل E1/E2):
+شُغّل الـkernel `abdallahtarek123/grad-refactor-ai-e1-e2-full` (slug من `...-eval-e1e2-full`)
+على Tesla T4 بالأمر:
+
+```bash
+python -m evaluation.harness --dataset data/curated.jsonl --split test --groups A B C D \
+  --adapter-path runs/lora-fp16/adapter --base-model Qwen/Qwen2.5-Coder-3B-Instruct \
+  --baseline base --candidates 3 --timeout 900 --include-code \
+  --output-dir experiments --name dataset_test_e1e2
+```
+
+النتيجة 192 صفًا (48 × 4)، صفر `provider_unavailable`، وAdapter SHA-256
+`42ae18e5eb26976143077051824e97719222103d4352ca70a24ef1089bb8405f` مطابق للمانيفست. زمن
+الـharness داخل الـkernel `~8948` ثانية. الأدلة: `experiments/e1e2_full_results.csv`،
+`experiments/e1e2_full_summary.json`، `experiments/e1e2_full_check.json`،
+`experiments/e1e2_full_stats.json`، والبيانات الوصفية في `experiments/e1e2_full_run_meta.json`.
+
+| Group | Tests passed | Refactor success | Findings success | Clean success | Approved | pass@1 |
+|---|---|---|---|---|---|---|
+| A | 34/45 = 0.7556 | 33/48 = 0.6875 | 19/32 = 0.5938 | 14/16 = 0.8750 | 34/48 = 0.7083 | 34/45 |
+| B | 35/46 = 0.7609 | 32/48 = 0.6667 | 17/32 = 0.5312 | 15/16 = 0.9375 | 35/48 = 0.7292 | 35/46 |
+| C | 46/47 = 0.9787 | 46/48 = 0.9583 | 30/32 = 0.9375 | 16/16 = 1.0000 | 42/48 = 0.8750 | 46/47 |
+| D | 48/48 = 1.0000 | 48/48 = 1.0000 | 32/32 = 1.0000 | 16/16 = 1.0000 | 44/48 = 0.9167 | 48/48 |
+
+- `Tests passed` مقامه الحالات التي توفرت لها اختبارات فعلية فقط: 45/46/47/48. ستة صفوف
+  `tests_available=false` وفشلها محسوب في `refactor_success` لا في `test_pass_rate`:
+  A (`high-complexity-test-02`، `async-function-clean-test-01`، `duplicate-code-test-04`)،
+  B (`high-complexity-test-04`، `async-function-test-04`)، C (`async-function-test-04`).
+- `Refactor success` على كل الـ48 ويتطلب syntax وsymbols واختبارات ناجحة واختفاء القاعدة.
+  لذلك لا يساوي `Approved`: أربعة صفوف حصلت على `approved` بينما القاعدة ما زالت قائمة، وهي
+  A `duplicate-code-test-02` وB `deep-nesting-test-02` و`duplicate-code-test-03/04`. هذه
+  إيجابيات كاذبة من وكيل المراجعة، والفحص البنيوي هو الحكم في `refactor_success`.
+- حالات `long-parameter-list` الأربع: A 0/4، B 0/4، C 4/4، D 4/4. الأربع في C/D تحمل
+  `review_verdict=uncertain` مع `tests_passed=true` لأن التوقيع تغيّر؛ اختبارات الدخان المؤلفة
+  تتحقق من مواضع النداء، لكن المراجع لا يستطيع تأكيد المستدعين خارج الملف.
+- **مقارنة بما قبل E1/E2:** A 29→33، B 36→32 مع بقاء كودهما على حاله تقريبًا؛ هذا الفرق
+  (±4 حالات) هو ضجيج التوليد غير المبذور (`candidate_temperature=0.7` بلا seed) وليس أثر إصلاح.
+  C انتقل 22→46 بفعل E1 (أصبح يرى findings)، وD انتقل 44→48 بفعل E2 (حالات long-param
+  الأربع). هذا تشغيل واحد؛ لا يُقرأ الفرق داخل نطاق الضجيج كدليل، ويُذكر أن الافتراض المسبق
+  للإصلاحين موثق في `docs/agent-execution/pending-edits.md` قبل التشغيل.
+
+## الإحصاء المقترن (قياس ما بعد E1/E2)
+
+`python scripts/evaluation_stats.py` يقرأ الافتراضي الآن `experiments/e1e2_full_results.csv`،
+ولا يقدّر أي رقم لم ينتجه التشغيل. الجدول مُولَّد من نفس ملف التشغيل الكامل:
 
 | Group | Successes | Cases | Rate | Wilson 95% |
 |---|---|---|---|---|
-| A | 29 | 48 | 0.6042 | [0.4631, 0.7298] |
-| B | 36 | 48 | 0.7500 | [0.6122, 0.8508] |
-| C | 22 | 48 | 0.4583 | [0.3258, 0.5971] |
-| D | 44 | 48 | 0.9167 | [0.8045, 0.9671] |
+| A | 33 | 48 | 0.6875 | [0.5467, 0.8005] |
+| B | 32 | 48 | 0.6667 | [0.5254, 0.7832] |
+| C | 46 | 48 | 0.9583 | [0.8602, 0.9885] |
+| D | 48 | 48 | 1.0000 | [0.9259, 1.0000] |
 
 | Pair | Both pass | First only | Second only | Both fail | Discordant | exact McNemar p |
 |---|---|---|---|---|---|---|
-| D vs B | 36 | 8 | 0 | 4 | 8 | 0.0078 |
-| D vs A | 29 | 15 | 0 | 4 | 15 | 0.0001 |
-| C vs A | 18 | 4 | 11 | 15 | 15 | 0.1185 |
-| A vs B | 29 | 0 | 7 | 12 | 7 | 0.0156 |
+| D vs B | 32 | 16 | 0 | 0 | 16 | 3.1e-05 |
+| D vs A | 33 | 15 | 0 | 0 | 15 | 6.1e-05 |
+| C vs A | 33 | 13 | 0 | 2 | 13 | 0.000244 |
+| A vs B | 29 | 4 | 3 | 12 | 7 | 1.0000 |
 
 - فترات Wilson وصفية لمجموعة الـ48 حالة المؤلفة، وليست استدلالًا على عشيرة عشوائية.
 - اختبار McNemar الدقيق ثنائي الطرف على الأزواج المتنافرة هو الادعاء الأساسي: `D vs B` له
-  8 أزواج متنافرة كلها لصالح D، و`p = 0.0078`.
-- لا تُقارن `0.9167` بنتيجة `0.79` القديمة: المهمة والنموذج الأساسي (3B مقابل 0.5B) وعدد
+  16 زوجًا متنافرًا كلها لصالح D (`p = 3.1e-05`)، و`D vs A` 15 كلها لصالح D (`p = 6.1e-05`).
+- `A vs B` (`p = 1.0000`: 4 لصالح A و3 لصالح B) لا يُظهر فرقًا يمكن تمييزه بين الدور الواحد
+  وتعدد الأدوار على الموديل الأساسي. الفرق الكبير يظهر مع الـAdapter (C/D).
+- الفرق بين تشغيل ما قبل E1/E2 وهذا التشغيل في A وB (±4 حالات) يحدد ضجيج التوليد غير المبذور.
+  أي فرق أصغر من هذا النطاق لا يُفسَّر كأثر إصلاح.
+- لا تُقارن `1.0000` بنتيجة `0.79` القديمة: المهمة والنموذج الأساسي (3B مقابل 0.5B) وعدد
   الأدوار وعدد المرشحين (3 مقابل 1) وحجم الاختبار (48 مقابل 88) مختلفة.
-- صفا C و D يعكسان القياس قبل E1/E2؛ لا يُعاد تفسيرهما بعد الإصلاح قبل إعادة التشغيل.
+- جدول ما قبل E1/E2 محفوظ في `experiments/dataset_test_finetuned_*` للمراجعة التاريخية فقط،
+  وليس القياس الحالي.
 
 ### التكلفة المقاسة
 
 نفس السكربت يطبع تكلفة كل مجموعة من نفس الصفوف: فرق التعقيد السيكلومي وفرق مؤشر القابلية
-للصيانة (MI) لكل مرشح قابل للتحليل، مع زمن التوليد والرموز. القيم التالية من القياس الحالي:
+للصيانة (MI) لكل مرشح قابل للتحليل، مع زمن التوليد والرموز. القيم التالية من التشغيل الكامل:
 
-| Group | Cases | Complexity delta | MI delta | Duration ms | Tokens |
-|---|---|---|---|---|---|
-| A | 48 | -0.70 (n=44) | +5.24 (n=44) | 16346 (n=48) | 541 (n=48) |
-| B | 48 | -0.61 (n=46) | +5.97 (n=46) | 22363 (n=48) | 543 (n=48) |
-| C | 48 | -0.82 (n=22) | -0.52 (n=22) | 66696 (n=48) | 623 (n=48) |
-| D | 48 | -0.61 (n=44) | +0.09 (n=44) | 80534 (n=48) | 669 (n=48) |
+| Group | n | Complexity Δ mean | median | up / down / same | MI Δ mean | MI up / down / same | Duration ms | Tokens |
+|---|---|---|---|---|---|---|---|---|
+| A | 45 | -0.24 | 0 | 16 / 7 / 22 | +5.34 | 20 / 18 / 7 | 15948 | 540 |
+| B | 46 | -0.37 | 0 | 16 / 9 / 21 | +5.40 | 23 / 18 / 5 | 20716 | 557 |
+| C | 47 | -0.57 | 0 | 11 / 9 / 27 | -0.40 | 12 / 19 / 16 | 65734 | 663 |
+| D | 48 | -0.50 | 0 | 12 / 8 / 28 | -0.78 | 10 / 22 / 16 | 66656 | 670 |
 
-- `n` هو عدد الصفوف المنفذة التي تحمل المقياس؛ الصفوف التي لم يكن مرشحها قابلًا للتحليل تبقى
-  بلا مقاييس AST ولا تُملأ أصفارًا (C عندها 22 فقط، وD تفقد صفوف long-param الأربعة).
-- الإشارة السالبة لفرق التعقيد تعني انخفاضًا وسطيًا، وليست زيادة؛ أي وصف سابق بأن «كل المجموعات
-  تزيد التعقيد» لا يدعمه هذا الملف. D يدفع نحو ضعف زمن A و+B من الرموز مقابل الدقة الأعلى.
-- فرق MI في C سالب قليلًا وفي D قريب من الصفر: المكسب في الدقة لا يقابله تحسّن في قابلية
-  الصيانة، ويُذكر ذلك صراحة في التقرير.
+- `n` هو عدد الصفوف التي تحمل قياس AST؛ الصفوف بلا مرشح قابل للتحليل تبقى فارغة ولا تُملأ
+  أصفارًا.
+- المتوسط وحده مضلل: وسيط فرق التعقيد صفر في كل المجموعات. في D زاد التعقيد في 12 حالة،
+  وانخفض في 8، وبقي كما هو في 28؛ المتوسط السالب (-0.50) تقوده حالات قليلة كبيرة الانخفاض
+  (حتى -11). لذلك لا ندّعي انخفاضًا عامًا ولا زيادة عامة في التعقيد، ونفس التحفظ ينطبق على
+  متوسط النسبة المئوية السالب (-22.84% في D) لأنه يتضخم بالملفات الصغيرة.
+- MI في D تحسّن في 10 حالات وتراجع في 22 وبقي في 16 (وسيط 0، متوسط -0.78): مكسب الدقة لا
+  يقابله تحسّن في قابلية الصيانة، ويُذكر ذلك صراحة في التقرير.
+- التكلفة: D يستهلك نحو 4.2× زمن A و1.24× رموزه؛ C قريب من D في الزمن. لا تُقرأ الدقة وحدها
+  دون هذه التكلفة.
 
 ### تمييز بصمة البيانات
 
@@ -193,10 +246,10 @@ uv run python -m evaluation.harness --groups A B C D --output-dir experiments
 uv run python -m evaluation.harness --dataset data/curated.jsonl --split test \
   --name dataset_test --include-code --output-dir experiments
 
-# مقارنة مع الموديل الأساسي الحقيقي وBest-of-N عند توفر Adapter
+# مقارنة A–D مع الموديل الأساسي الحقيقي وBest-of-N عند توفر Adapter
 uv run python -m evaluation.harness --baseline base \
-  --base-model Qwen/Qwen2.5-Coder-3B-Instruct --candidates 4 \
-  --adapter-path runs/lora-first/adapter --groups C D --output-dir experiments
+  --base-model Qwen/Qwen2.5-Coder-3B-Instruct --candidates 3 \
+  --adapter-path runs/lora-fp16/adapter --groups A B C D --output-dir experiments
 ```
 
 `--load-in-4bit` يفعّل تحميل الموديل بـNF4 عبر bitsandbytes عند توفر CUDA. نتائج test تحفظ دون
@@ -213,9 +266,9 @@ sha256 للسجلات وطريقة تحقق كل سجل وعدّادات finding
 
 ```bash
 uv run python -m evaluation.harness --dataset data/curated.jsonl --split test \
-  --name dataset_test --include-code --output-dir experiments
-uv run python scripts/prepare_blind_review.py --results experiments/dataset_test_results.csv \
-  --output-dir experiments/review
+  --name dataset_test_e1e2 --include-code --output-dir experiments
+uv run python scripts/prepare_blind_review.py --results experiments/e1e2_full_results.csv \
+  --output-dir experiments/review --raters-per-candidate 2 --force
 # المراجعون يعبّئون score_sheet.csv يدويًا: correctness / readability / maintainability (1–5)
 uv run python scripts/aggregate_blind_review.py --review-dir experiments/review
 ```
@@ -224,14 +277,16 @@ uv run python scripts/aggregate_blind_review.py --review-dir experiments/review
 ثابتة فيُعاد إنتاج نفس العبوة بالضبط، و`review_key.csv` للجهة المنسقة فقط. المجمّع لا يختلق شيئًا:
 بلا تقييمات بشرية يفشل برسالة صريحة (NFR06)، والصفوف الفارغة أو خارج المقياس تُحصى وتُتخطى، ويطبع
 متوسطات كل مجموعة ومدى الخلاف بين المراجعين (mean max-min range، ويحتاج تقييمين على الأقل لكل
-عنصر). العينة الحالية 48 حالة × مرشحَين (A وB) لأن C/D غير متاحتين؛ لا يُدّعى ثبات إحصائي من
-عينة بهذا الحجم، والمنهج يُناقش مع الدكتورة قبل أي استنتاج.
+عنصر). العبوة الحالية 48 حالة × 4 مرشحين (A/B/C/D) من تشغيل ما بعد E1/E2، و`score_sheet.csv`
+فارغ تمامًا (0/384 تقييمًا)؛ لا يُدّعى ثبات إحصائي من عينة بهذا الحجم، والمنهج يُناقش مع الدكتورة
+قبل أي استنتاج.
 
 ## شروط اعتماد النسخة
 
 المتطلبات P0 P1 المتفق عليها تعمل على جهاز العرض؛ سجل نتائج قابل للإعادة بالملفات أعلاه؛ تحليل
-للأخطاء؛ شرح القيود (بما فيها غياب المجموعتين C وD حتى توفر Adapter)؛ وموافقة الدكتورة على
-تفسير النتيجة قبل أي ادعاء تفوق. لا نختلق دلالة إحصائية من عينة صغيرة، والأهداف العددية النهائية
+للأخطاء؛ شرح القيود (تشغيل واحد غير مبذور لكل مجموعة، عينة مؤلفة من 48 حالة، أربع حالات
+`long-parameter-list` بحكم `uncertain`، والمراجعة البشرية 0/384)؛ وموافقة الدكتورة على تفسير
+النتيجة قبل أي ادعاء تفوق. لا نختلق دلالة إحصائية من عينة صغيرة، والأهداف العددية النهائية
 تُثبَّت قبل فتح الاختبار النهائي.
 
 ## ضوابط التنفيذ على عتاد T4 وعزل الاختبارات
