@@ -434,7 +434,7 @@
     "audit_tokens": "exact tokenizer on Kaggle: pass, max 1623 < 2048, 416 records, over_limit empty",
     "frontend": "npm run verify (eslint + tsc --noEmit + 38 vitest + production build) pass",
     "smoke": "8 checks pass",
-    "release_manifest": "regenerated and verified via scripts/tasks.py all"
+    "release_manifest": "regenerated and verified via scripts/tasks.py all: 123 artifacts, aggregate 1ccb1e29dd1310ff10233fc0b3f552dd041d1e9c3743a52e88fdf1c05dd9993e"
   },
   "artifacts": {
     "dataset_sha256": "e5b782bf584b331cfe11daeca2356041fcd79de3db61f5f4205ba50c73805756",
@@ -464,5 +464,5 @@
     "Second-machine verification: a fresh shallow clone of fork/feat/v2-accuracy-upgrade on this machine passed the test/docs/contract/dataset/release gates; running verify_release.py on a genuinely different machine is still pending",
     "Kaggle API token rotation is an operational follow-up; no token value is stored in this repository"
   ],
-  "next_action": "Run the final gates (pytest, ruff check/format, check_docs, check_contract, validate_dataset, smoke_ui, make_release + verify_release) on the documentation pass and update PR #35 with the measured full-run numbers; decide with the team whether PR #35 is a replacement or an integration against the 17 upstream commits; regenerate the accuracy PDF from the post-E1/E2 numbers; rotate the exposed Kaggle token in Kaggle Settings; collect human ratings in experiments/review/score_sheet.csv then run aggregate_blind_review.py; run scripts/verify_release.py on the second machine for thesis delivery."
+  "next_action": "Done in this pass: the final gates (139 tests, ruff check/format, check_docs, check_contract, validate_dataset, frontend verify, smoke_ui, make_release + verify_release) passed, the release manifest has 123 artifacts (aggregate 1ccb1e29...), and PR #35 was updated with the measured full-run comment at head abe821f. Remaining: decide with the team whether PR #35 is a replacement or an integration against the 17 upstream commits; regenerate the accuracy PDF from the post-E1/E2 numbers (the current PDF is pre-fix and labelled so); rotate the exposed Kaggle token in Kaggle Settings (it cannot be revoked via API); collect human ratings in experiments/review/score_sheet.csv (0/384) then run aggregate_blind_review.py; run scripts/verify_release.py on the second machine for thesis delivery."
 }
