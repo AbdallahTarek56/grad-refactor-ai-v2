@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "name": "claims",
+  "description": "Policies, claim intake, assessment rules, payouts, claimant documents and reports for an insurance claims office.",
+  "author": "test4-author-1",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "mutable-default",
+      "file": "claims/intake.py",
+      "lines": [76, 76],
+      "anchor": "notes: list[str] = [],",
+      "symbol": "ClaimIntake.report",
+      "description": "The default notes list is created once and stored on every claim opened without notes, so a note added to one claim appears on all of them.",
+      "fix_hint": "Default to None and give each claim its own copy of the notes list.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B1_notes_are_not_shared_between_claims"]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "off-by-one",
+      "file": "claims/intake.py",
+      "lines": [59, 59],
+      "anchor": "timedelta(days=window - 1)",
+      "symbol": "reporting_deadline",
+      "description": "The docstring says a 14-day window after a 1 March loss ends on 15 March, but the deadline is one day early, so a report on the last day of the window is rejected.",
+      "fix_hint": "Add the full window: loss_date + timedelta(days=window).",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B2_report_accepted_on_the_last_day_of_the_window"]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "wrong-order-of-operations",
+      "file": "claims/assessment.py",
+      "lines": [71, 71],
+      "anchor": "payable = min(loss, policy.limit) - policy.deductible",
+      "symbol": "payable_amount",
+      "description": "The limit is applied before the deductible, so a loss above the limit pays limit minus deductible instead of the full limit the docstring promises.",
+      "fix_hint": "Take the deductible off the loss first, then cap at the limit: min(loss - deductible, limit).",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B3_deductible_comes_off_before_the_limit"]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "path-traversal",
+      "file": "claims/documents.py",
+      "lines": [30, 33],
+      "anchor": "safe_name = filename.replace(\"../\", \"\").replace(\"..\\\\\", \"\")",
+      "symbol": "DocumentStore.save",
+      "description": "The claimant's file name is cleaned by deleting '../' once, so '....//name' becomes '../name' and the upload is written outside the claim folder.",
+      "fix_hint": "Resolve the target path and reject any name whose resolved parent is not the claim folder.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_S1_upload_cannot_leave_the_claim_folder"]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "import-cycle",
+      "file": "claims/assessment.py",
+      "lines": [9, 9],
+      "anchor": "from claims import intake",
+      "modules": ["claims.assessment", "claims.intake"],
+      "other_locations": [{"file": "claims/intake.py", "lines": [10, 10]}],
+      "description": "intake imports assessment to flag fast-track claims while assessment imports intake for Claim and ClaimStatus; the claim model should live in a module both can depend on.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "deep-nesting",
+      "file": "claims/reports.py",
+      "lines": [16, 37],
+      "anchor": "if not placed:",
+      "symbol": "ageing_report",
+      "description": "The bucket search is nested five levels deep with a 'placed' flag; a helper that returns the bucket label for an age would flatten it.",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "claims/documents.py",
+      "lines": [14, 14],
+      "anchor": "hashlib.md5(content, usedforsecurity=False)",
+      "why_it_is_fine": "MD5 only fingerprints uploads to spot the same file sent twice; it protects nothing and is marked usedforsecurity=False."
+    },
+    {
+      "id": "D2",
+      "file": "claims/intake.py",
+      "lines": [139, 141],
+      "anchor": "for number, claim in list(self._claims.items()):",
+      "why_it_is_fine": "It iterates over a copy of the items, so deleting from the dict inside the loop is safe."
+    }
+  ]
+}

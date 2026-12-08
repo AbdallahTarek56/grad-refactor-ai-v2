@@ -1,0 +1,1 @@
+{"domain": "signed download links", "kinds": ["compare-digest", "path-containment", "secure-token", "allow-list", "permission-check", "size-limit"]}

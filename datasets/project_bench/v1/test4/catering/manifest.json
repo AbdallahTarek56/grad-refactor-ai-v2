@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "name": "catering",
+  "description": "Events and menus, guest counts and dietary needs, ingredient scaling and supplier orders, staff shifts and client quotes for a catering company.",
+  "author": "test4-author-4",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "missing-case",
+      "file": "catering/staffing.py",
+      "lines": [41, 43],
+      "anchor": "return (finish - begin) / 60",
+      "symbol": "shift_hours",
+      "description": "The docstring says a shift whose end is earlier than its start finishes after midnight, but the code never wraps past midnight, so such a shift gets a negative length and late events are quoted negative staff costs.",
+      "fix_hint": "When the end is earlier than the start, add 24 hours to the end before subtracting.",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B1_shift_ending_after_midnight_has_positive_length",
+        "test_B1_late_event_staff_cost_counts_hours_past_midnight"
+      ]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "off-by-one",
+      "file": "catering/quotes.py",
+      "lines": [59, 59],
+      "anchor": "if guests > LARGE_EVENT_GUESTS:",
+      "symbol": "food_line",
+      "description": "The large-event discount applies from LARGE_EVENT_GUESTS guests or more (docstring and README), but the strict comparison leaves an event of exactly 100 guests without it.",
+      "fix_hint": "Use >= LARGE_EVENT_GUESTS.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B2_exactly_one_hundred_guests_get_the_large_event_discount"]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "wrong-rounding",
+      "file": "catering/purchasing.py",
+      "lines": [74, 74],
+      "anchor": "return round(shortfall / pack_size)",
+      "symbol": "packs_to_buy",
+      "description": "Packs are rounded to the nearest whole pack, so a shortfall of 2.3 packs orders 2 and the order no longer covers what is needed.",
+      "fix_hint": "Round the number of packs up.",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B3_part_packs_are_rounded_up",
+        "test_B3_order_covers_what_is_needed"
+      ]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "sql-injection",
+      "file": "catering/clients.py",
+      "lines": [56, 59],
+      "anchor": "WHERE name LIKE '%{name}%' ORDER BY name",
+      "symbol": "ClientBook.find_by_name",
+      "description": "The search text is formatted into the SQL string, so a name with a quote breaks the query and crafted input changes it.",
+      "fix_hint": "Pass the LIKE pattern as a bound parameter.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_S1_name_search_treats_input_as_data"]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "duplicated-rule",
+      "file": "catering/quotes.py",
+      "lines": [68, 68],
+      "anchor": "servers = math.ceil(event.guest_count / 20)",
+      "symbol": "staff_line",
+      "modules": ["catering.quotes", "catering.staffing"],
+      "other_locations": [{"file": "catering/staffing.py", "lines": [46, 48]}],
+      "description": "The servers-per-guest staffing rule lives in staffing.servers_needed, but quotes recomputes it with its own literal 20, so quotes and rotas drift apart when the ratio changes.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "duplicated-code",
+      "file": "catering/quotes.py",
+      "lines": [87, 97],
+      "anchor": "out.append(\"-\" * width)",
+      "symbol": "quote_text",
+      "other_locations": [{"file": "catering/purchasing.py", "lines": [92, 102]}],
+      "description": "quote_text and order_text build the same plain-text table with a header, rule lines, rows and a total, copied with different column widths.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q2",
+      "category": "quality",
+      "kind": "dead-code",
+      "file": "catering/menus.py",
+      "lines": [70, 72],
+      "anchor": "def _price_with_markup(menu: Menu, markup: Decimal) -> Decimal:",
+      "symbol": "_price_with_markup",
+      "description": "A private pricing helper that nothing calls.",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "catering/clients.py",
+      "lines": [69, 74],
+      "anchor": "f\"UPDATE clients SET {assignments} WHERE client_id = ?\"",
+      "why_it_is_fine": "Only column names checked against the EDITABLE allow-list are formatted into the SQL; every value is a bound parameter."
+    },
+    {
+      "id": "D2",
+      "file": "catering/staffing.py",
+      "lines": [69, 69],
+      "anchor": "rng = random.Random(seed)",
+      "why_it_is_fine": "The seeded generator only shuffles the rota order so work is spread around and reproducible; nothing secret depends on it."
+    }
+  ]
+}

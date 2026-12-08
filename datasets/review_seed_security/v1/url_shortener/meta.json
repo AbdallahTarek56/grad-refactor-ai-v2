@@ -1,0 +1,1 @@
+{"domain": "short links", "kinds": ["sql-params", "secure-token", "allow-list", "permission-check", "html-escape"]}

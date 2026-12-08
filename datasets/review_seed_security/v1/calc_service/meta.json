@@ -1,0 +1,1 @@
+{"domain": "formula calculator service", "kinds": ["safe-parse", "allow-list", "permission-check", "sql-params", "size-limit"]}

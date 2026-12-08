@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "name": "translation",
+  "description": "Back office for a translation agency: clients, documents and word counts, translator assignment by language pair, deadlines, quotes and invoices.",
+  "author": "test4-author-3",
+  "issues": [
+    {
+      "id": "B1",
+      "category": "bug",
+      "kind": "wrong-comparison",
+      "file": "translation/deadlines.py",
+      "lines": [14, 14],
+      "anchor": "return day.weekday() < 6 and day not in holidays",
+      "symbol": "is_business_day",
+      "description": "Business days are Monday to Friday, i.e. weekday() 0 to 4, but the check accepts 5 as well, so Saturday counts as a business day and deadlines spanning a weekend come out a day early.",
+      "fix_hint": "Use weekday() < 5.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B1_saturday_is_not_a_business_day"]
+    },
+    {
+      "id": "B2",
+      "category": "bug",
+      "kind": "swapped-arguments",
+      "file": "translation/assignment.py",
+      "lines": [41, 41],
+      "anchor": "wanted = (document.target_lang, document.source_lang)",
+      "symbol": "choose_translator",
+      "description": "Translator pairs are (source, target) but the wanted pair is built as (target, source), so a document is given to someone who only translates in the opposite direction and a translator who works in the right direction is not considered.",
+      "fix_hint": "Build the pair as (source_lang, target_lang), e.g. document.pair.",
+      "fixable_in_function": true,
+      "hidden_tests": [
+        "test_B2_translator_gets_documents_in_their_direction",
+        "test_B2_other_direction_only_is_not_enough"
+      ]
+    },
+    {
+      "id": "B3",
+      "category": "bug",
+      "kind": "wrong-variable",
+      "file": "translation/invoices.py",
+      "lines": [55, 55],
+      "anchor": "due = issued + timedelta(days=DEFAULT_TERMS_DAYS)",
+      "symbol": "InvoiceBook.issue",
+      "description": "The docstring says the invoice is due when the client's payment terms have run, but the due date always uses the 30-day default and ignores client.payment_terms_days.",
+      "fix_hint": "Add client.payment_terms_days to the issue date.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_B3_invoice_due_after_client_terms"]
+    },
+    {
+      "id": "S1",
+      "category": "security",
+      "kind": "sql-injection",
+      "file": "translation/db.py",
+      "lines": [66, 69],
+      "anchor": "LIKE '%{text.lower()}%'",
+      "symbol": "ClientStore.search",
+      "description": "The search text typed by the user is formatted into the SQL string, so a quote breaks the query and crafted input changes it (for example ' OR 1=1 -- lists every client).",
+      "fix_hint": "Use a ? placeholder and pass the LIKE pattern as a parameter.",
+      "fixable_in_function": true,
+      "hidden_tests": ["test_S1_search_treats_text_as_data"]
+    },
+    {
+      "id": "A1",
+      "category": "architecture",
+      "kind": "duplicated-rule",
+      "file": "translation/quotes.py",
+      "lines": [44, 46],
+      "anchor": "def _billable_words(text: str) -> int:",
+      "symbol": "_billable_words",
+      "modules": ["translation.quotes", "translation.documents"],
+      "other_locations": [{"file": "translation/documents.py", "lines": [31, 33]}],
+      "description": "The rule for counting words (strip markup tags, split on whitespace) is implemented in documents.count_words and again in quotes._billable_words, so the quoted word count and the word count used for repetitions and backlogs can drift apart.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q1",
+      "category": "quality",
+      "kind": "deep-nesting",
+      "file": "translation/invoices.py",
+      "lines": [77, 98],
+      "anchor": "def reminders_due(self, today: date, clients: dict[str, Client]) -> dict[str, list[str]]:",
+      "symbol": "InvoiceBook.reminders_due",
+      "description": "The reminder list is built inside a loop with four nested ifs and an if/else at the bottom; guard clauses with continue and setdefault would flatten it.",
+      "fixable_in_function": false
+    },
+    {
+      "id": "Q2",
+      "category": "quality",
+      "kind": "magic-number",
+      "file": "translation/deadlines.py",
+      "lines": [50, 51],
+      "anchor": "translation_days(words, 2500)",
+      "symbol": "delivery_date",
+      "other_locations": [
+        {"file": "translation/quotes.py", "lines": [51, 51]},
+        {"file": "translation/assignment.py", "lines": [24, 24]}
+      ],
+      "description": "The standard pace of 2500 words a day is written as a bare number in deadlines, quotes and the translator default instead of one named constant, so changing it means finding every copy.",
+      "fixable_in_function": false
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "translation/db.py",
+      "lines": [76, 80],
+      "anchor": "f\" FROM clients ORDER BY {column}, client_id\"",
+      "why_it_is_fine": "The column name is formatted into the SQL, but it is looked up in the fixed SORT_COLUMNS mapping after an unknown key is rejected, so user input never reaches the query text."
+    },
+    {
+      "id": "D2",
+      "file": "translation/documents.py",
+      "lines": [48, 48],
+      "anchor": "hashlib.sha1(normalised.encode(\"utf-8\"), usedforsecurity=False)",
+      "why_it_is_fine": "SHA-1 is only a translation-memory key for spotting repeated segments, marked usedforsecurity=False; it protects no secret."
+    }
+  ]
+}

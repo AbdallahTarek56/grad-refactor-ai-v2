@@ -1,0 +1,1 @@
+{"domain": "video transcode jobs", "kinds": ["command-args", "path-containment", "allow-list", "secure-token", "permission-check"]}

@@ -1,0 +1,1 @@
+{"domain": "password reset codes", "kinds": ["sql-params", "secure-token", "compare-digest", "permission-check"]}

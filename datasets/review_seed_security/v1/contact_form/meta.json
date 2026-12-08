@@ -1,0 +1,1 @@
+{"domain": "website contact form", "kinds": ["sql-params", "html-escape", "allow-list", "compare-digest", "permission-check", "size-limit"]}

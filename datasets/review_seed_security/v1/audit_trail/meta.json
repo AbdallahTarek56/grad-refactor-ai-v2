@@ -1,0 +1,1 @@
+{"domain": "tamper-evident audit records", "kinds": ["sql-params", "permission-check", "compare-digest", "safe-parse", "size-limit"]}

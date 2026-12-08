@@ -1,0 +1,1 @@
+{"domain": "api key management", "kinds": ["sql-params", "secure-token", "compare-digest", "permission-check", "allow-list"]}
